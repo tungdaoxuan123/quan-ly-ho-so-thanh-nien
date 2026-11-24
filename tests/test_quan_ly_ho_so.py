@@ -1,4 +1,6 @@
 import tests
+import io
+import json
 import re
 import tempfile
 import unittest
@@ -113,6 +115,34 @@ class QuanLyHoSoTests(unittest.TestCase):
         accented_matches, accented_count = app.query_records("Nguyễn", {}, limit=50, offset=0)
         self.assertEqual(accented_count, 1)
         self.assertEqual([record["stt"] for record in accented_matches], ["1"])
+
+    def test_switch_workbook_by_upload_preserves_existing_file_and_settings(self):
+        from quan_ly_ho_so.workbook import manager
+
+        client = self.admin_client()
+        upload_dir = Path(self.temp_dir.name) / "uploads"
+        settings = Path(self.temp_dir.name) / "settings.json"
+        settings.write_text(json.dumps({"flask_secret_key": "keep-this"}), encoding="utf-8")
+        with mock.patch.object(app, "UPLOAD_DIR", upload_dir), mock.patch.object(manager, "settings_path", return_value=settings):
+            page = client.get("/").get_data(as_text=True)
+            self.assertIn("Hoặc đổi bằng cách tải lên bản sao Excel", page)
+            csrf = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+            source = self.workbook_path.read_bytes()
+
+            def upload(token):
+                return client.post("/load", data={"csrf_token": token, "workbook": (io.BytesIO(source), "records.xlsx")}, follow_redirects=True)
+
+            self.assertEqual(upload("invalid").status_code, 200)
+            self.assertFalse(upload_dir.exists())
+            self.assertIn("Đã tải bản sao", upload(csrf).get_data(as_text=True))
+            first = app.state["workbook"]
+            self.assertEqual(first.read_bytes(), source)
+            self.assertIn("Đã tải bản sao", upload(csrf).get_data(as_text=True))
+            self.assertNotEqual(app.state["workbook"], first)
+            self.assertEqual(first.read_bytes(), source)
+            saved = json.loads(settings.read_text(encoding="utf-8"))
+            self.assertEqual(saved["flask_secret_key"], "keep-this")
+            self.assertEqual(saved["workbook"], str(app.state["workbook"]))
 
     def test_quick_search_does_not_match_unrelated_profile_fields(self):
         matches, count = app.query_records("Ha Noi", {}, limit=50, offset=0)
@@ -379,6 +409,24 @@ class QuanLyHoSoTests(unittest.TestCase):
             self.assertIn("0 sẽ được cập nhật", again)
             self.assertNotIn("Cập nhật 0", again)
         self.assertEqual(len(list(self.workbook_path.parent.glob("records.backup-*.xlsx"))), 1)
+
+    def test_ca_preview_is_session_scoped_and_rejects_newer_workbook(self):
+        from tests.check_live_features import LiveFeatures
+
+        clients = [self.admin_client(), self.admin_client()]
+        tokens = [re.search(r'name="csrf_token" value="([^"]+)"', c.get("/").get_data(as_text=True)).group(1) for c in clients]
+        for client, csrf in zip(clients, tokens):
+            client.post("/import/ca", data={"csrf_token": csrf, "ca_files": (io.BytesIO(LiveFeatures.ca_content()), "ca.xlsx")})
+        clients[1].post("/import/ca/cancel", data={"csrf_token": tokens[1]})
+        self.assertIn("chưa thêm gì", clients[0].get("/").get_data(as_text=True))
+        workbook = load_workbook(self.workbook_path)
+        workbook.active.cell(3, app.state["headers"]["Nghề nghiệp"], "NEWER TEST")
+        workbook.save(self.workbook_path)
+        workbook.close()
+        before = self.workbook_path.read_bytes()
+        result = clients[0].post("/import/ca/confirm", data={"csrf_token": tokens[0]}, follow_redirects=True)
+        self.assertIn("đã thay đổi từ lúc xem trước", result.get_data(as_text=True))
+        self.assertEqual(self.workbook_path.read_bytes(), before)
 
     def test_access_is_limited_to_the_local_network_and_needs_an_account(self):
         client = app.app.test_client()

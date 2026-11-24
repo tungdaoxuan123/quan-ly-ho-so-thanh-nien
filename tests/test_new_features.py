@@ -233,6 +233,25 @@ class NewFeaturesTests(unittest.TestCase):
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', page.get_data(as_text=True)).group(1)
         return client.post("/login", data={"username": "admin", "password": password, "csrf_token": csrf}, **kwargs)
 
+    def test_guest_cannot_override_lookup_citizen_id_when_creating(self):
+        client = app.app.test_client()
+        html = client.get("/tra-cuu").get_data(as_text=True)
+        csrf = re.search(r'name="csrf_token" value="([^"]+)"', html).group(1)
+        response = client.post("/tra-cuu/them", data={"csrf_token": csrf, "cccd": "001208000009"})
+        from tests.check_live_features import Form
+        data = Form(response.get_data(as_text=True)).values
+        data.update({"cccd": "001208000009", f"column_{app.state['headers']['TÊN THƯỜNG DÙNG']}": "TEST GUEST",
+                     f"column_{app.state['headers']['Căn cước']}": "001208000010"})
+        client.post("/tra-cuu/save", data=data)
+        self.assertIsNone(find_record_by_citizen_id("001208000010"))
+        self.assertIsNotNone(find_record_by_citizen_id("001208000009"))
+
+    def test_api_status_without_login_returns_unauthorized_json(self):
+        client = app.app.test_client()
+        response = client.get("/api/status")
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.get_json()["error"], "Unauthorized")
+
     def test_repeated_wrong_passwords_lock_login_even_for_the_right_password(self):
         app.login_failures._hits.clear()
         client = app.app.test_client()
@@ -333,6 +352,24 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertNotIn(None, changes)  # same khu phố: no change
         record["data"].update(changes)
         self.assertFalse({NOTE_HEADER, OTHER_INFO} & {change["header"] for change in changes_for(huy, record)})
+
+    def test_structured_ca_import_skips_invalid_citizen_id(self):
+        import io
+        from quan_ly_ho_so.workbook.ca_import import read_ca_file
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["Họ, tên khai sinh\nNgày, tháng, năm sinh", "CCCD"])
+        sheet.append(["Người sai\n01/01/2005", "123"])
+        sheet.append(["Người đúng\n01/01/2005", "001205000099"])
+        data = io.BytesIO()
+        workbook.save(data)
+        workbook.close()
+        people = read_ca_file(data.getvalue())
+        self.assertEqual(people[0]["citizen_id"], "")
+        self.assertEqual(people[0]["values"]["Căn cước"], None)
+        self.assertIn("CCCD không hợp lệ", " ".join(people[0]["notes"]))
+        self.assertEqual(people[1]["citizen_id"], "001205000099")
 
     def test_ca_import_only_add_leaves_existing_people_untouched(self):
         import io

@@ -19,8 +19,10 @@ def save_settings(path):
     target = settings_path()
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps({"workbook": str(path)}, ensure_ascii=False, indent=2), encoding="utf-8")
-    except OSError as error:
+        settings = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+        settings["workbook"] = str(path)
+        target.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+    except (OSError, ValueError, TypeError) as error:
         logging.warning("Could not save settings: %s", error)
 
 
@@ -102,18 +104,24 @@ def native_workbook_dialog():
     root = None
     try:
         if sys.platform == "win32":
-            # Flask handles requests on worker threads. Tk dialogs require their
-            # owning GUI loop; use a fresh process whose main thread owns Tk.
-            command = [sys.executable]
-            if not getattr(sys, "frozen", False):
-                command.append(str(Path(__file__).resolve().parents[3] / "run.py"))
-            command.append("--choose-workbook")
-            result = subprocess.run(
-                command,
-                check=True, capture_output=True, text=True, encoding="utf-8-sig",
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-            selected = result.stdout.strip()
+            # Use the Windows common dialog on this request's thread. Relaunching
+            # a frozen EXE can start another server, and windowed EXEs have no stdout.
+            import win32con
+            import win32gui
+            import pywintypes
+
+            try:
+                selected, _, _ = win32gui.GetOpenFileNameW(
+                    hwndOwner=win32gui.GetForegroundWindow(),
+                    Title="Chọn tệp Excel",
+                    Filter="Tệp Excel (*.xlsx;*.xlsm)\0*.xlsx;*.xlsm\0Tất cả tệp\0*.*\0\0",
+                    Flags=(win32con.OFN_EXPLORER | win32con.OFN_FILEMUSTEXIST
+                           | win32con.OFN_PATHMUSTEXIST | win32con.OFN_NOCHANGEDIR),
+                )
+            except pywintypes.error as error:
+                if error.winerror == 0:  # User cancelled the dialog.
+                    return None
+                raise
             return Path(selected) if selected else None
 
         if sys.platform == "darwin":

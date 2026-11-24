@@ -75,6 +75,7 @@ from quan_ly_ho_so.config import (
     QUARTER_CHOICES,
     UPLOAD_DIR,
 )
+from quan_ly_ho_so.auth.decorators import _is_api_request
 from quan_ly_ho_so import documents
 from quan_ly_ho_so.attachments import AttachmentError, document_thumbnail, prepare_document
 from quan_ly_ho_so.audit import compute_changes, get_audit_logs, log_action
@@ -178,6 +179,8 @@ def require_authentication():
         return None
     user = current_user()
     if not user:
+        if _is_api_request():
+            return jsonify({"error": "Unauthorized", "message": "Vui lòng đăng nhập để tiếp tục."}), 401
         # The bare address (https://<máy>:3000) is what guests type: send them to the CCCD lookup, not the login form.
         if request.endpoint == "index" and request.method == "GET" and not request.query_string:
             return redirect(url_for("guest_lookup"))
@@ -188,6 +191,8 @@ def require_authentication():
 
     force_endpoints = {"force_change_password", "force_change_password_post", "logout"}
     if user.get("must_change_password") and request.endpoint not in force_endpoints:
+        if _is_api_request():
+            return jsonify({"error": "Forbidden", "message": "Yêu cầu đổi mật khẩu mới trước khi tiếp tục."}), 403
         return redirect(url_for("force_change_password"))
 
 
@@ -539,9 +544,26 @@ def audit(action, record=None, details=None):
     log_action(username, action, record["stt"] if record else "", record["name"] if record else "", details)
 
 
+def ca_session_state(create=False):
+    """Keep one browser session's CA preview/result away from other users."""
+    key = csrf_token() if create else session.get("csrf_token")
+    imports = state.setdefault("ca_imports", {})
+    if create:
+        return imports.setdefault(key, {})
+    return imports.get(key, {})
+
+
+def ca_preview_is_current(pending):
+    return (pending.get("workbook") == str(state["workbook"])
+            and pending.get("sheet") == state["sheet"]
+            and pending.get("signature") == signature_token(state["signature"]))
+
+
 def pending_ca_report():
-    pending = state.get("import_pending")
+    pending = ca_session_state().get("pending")
     if pending is None:
+        return None
+    if not ca_preview_is_current(pending):
         return None
     report = ca_report(pending, plan_import(pending["people"], records_by_citizen_id()), preview=True)
     # People already in the workbook that none of the chosen files lists (matched by CCCD).
@@ -647,7 +669,7 @@ def index():
         unset_dien=UNSET_DIEN_FILTER,
         selection_scope=f"{state['workbook']}:{state['sheet']}",
         quarter_choices=QUARTER_CHOICES,
-        import_report=state.pop("import_report", None) or pending_ca_report(),
+        import_report=ca_session_state().pop("report", None) or pending_ca_report(),
         current_user=user,
     )
 
@@ -676,7 +698,7 @@ def refresh():
 
 
 @app.get("/choose")
-@auth_required
+@auth_required(role="admin")
 def choose_workbook():
     selected = native_workbook_dialog()
     if selected is None:
@@ -692,8 +714,11 @@ def choose_workbook():
 
 
 @app.post("/load")
-@auth_required
+@auth_required(role="admin")
 def load_uploaded_workbook():
+    if not valid_csrf(request.form.get("csrf_token")):
+        flash("Phiên làm việc đã hết hạn. Hãy thử lại.", "error")
+        return redirect(url_for("index"))
     upload = request.files.get("workbook")
     if upload is None or not upload.filename:
         flash("Hãy chọn tệp Excel trước.", "error")
@@ -705,7 +730,13 @@ def load_uploaded_workbook():
     try:
         UPLOAD_DIR.mkdir(exist_ok=True)
         destination = UPLOAD_DIR / filename
-        upload.save(destination)
+        try:
+            target = destination.open("xb")
+        except FileExistsError:
+            destination = UPLOAD_DIR / f"{Path(filename).stem}-{secrets.token_hex(8)}{Path(filename).suffix}"
+            target = destination.open("xb")
+        with target:
+            upload.save(target)
         set_workbook(destination)
         flash(f"Đã tải bản sao tệp {filename}.", "success")
     except Exception as error:
@@ -1133,7 +1164,11 @@ def import_ca_lists():
         logging.exception("Could not read CA lists: %s", error)
         flash(f"Không thể đọc file CA: {error}", "error")
         return redirect(url_for("index"))
-    state["import_pending"] = {"files": len(uploads), "people": people, "errors": file_errors}
+    ca_session_state(create=True)["pending"] = {
+        "files": len(uploads), "people": people, "errors": file_errors,
+        "workbook": str(state["workbook"]), "sheet": state["sheet"],
+        "signature": signature_token(state["signature"]),
+    }
     return redirect(url_for("index"))
 
 
@@ -1145,9 +1180,13 @@ def import_ca_confirm():
         flash("Phiên làm việc đã hết hạn. Hãy làm mới trang và thử lại.", "error")
         return redirect(url_for("index"))
     refresh_state()
-    pending = state.get("import_pending")
+    pending = ca_session_state().get("pending")
     if state["workbook"] is None or pending is None:
         flash("Không có file CA nào đang chờ thêm. Hãy chọn lại tệp.", "error")
+        return redirect(url_for("index"))
+    if not ca_preview_is_current(pending):
+        ca_session_state().pop("pending", None)
+        flash("Tệp Excel hoặc dữ liệu đã thay đổi từ lúc xem trước. Hãy chọn lại file CA.", "error")
         return redirect(url_for("index"))
     try:
         # Plan again: the workbook may have gained some of these people since the preview.
@@ -1155,6 +1194,9 @@ def import_ca_confirm():
         if request.form.get("only_add"):
             # "Chỉ thêm mới": people already held stay exactly as they are; the report still lists what differed.
             plan["not_updated"], plan["update"] = plan["update"], []
+        if plan["update"] and not current_user().get("can_update"):
+            flash("Bạn không có quyền chỉnh sửa hồ sơ đã có. Hãy chọn chỉ thêm mới hoặc liên hệ Quản trị viên.", "error")
+            return redirect(url_for("index"))
         backup = None
         if plan["add"] or plan["update"]:
             updates = [
@@ -1185,8 +1227,8 @@ def import_ca_confirm():
         logging.exception("Could not import CA lists: %s", error)
         flash(f"Không thể thêm người từ file CA: {error}", "error")
         return redirect(url_for("index"))
-    state.pop("import_pending", None)
-    state["import_report"] = ca_report(pending, plan, backup.name if backup else "")
+    ca_session_state().pop("pending", None)
+    ca_session_state(create=True)["report"] = ca_report(pending, plan, backup.name if backup else "")
     return redirect(url_for("index"))
 
 
@@ -1194,7 +1236,7 @@ def import_ca_confirm():
 @auth_required(permission="create")
 def import_ca_cancel():
     if valid_csrf(request.form.get("csrf_token")):
-        state.pop("import_pending", None)
+        ca_session_state().pop("pending", None)
     return redirect(url_for("index"))
 
 
@@ -1468,6 +1510,11 @@ def guest_save():
         return render_guest_form(mode="readonly", cccd=cccd, record=existing)
     definitions = field_definitions()
     values = {definition["name"]: request.form.get(definition["name"], "") for definition in definitions}
+    # The lookup CCCD identifies this guest's new profile. Ignore a forged value
+    # for the read-only form field, just as the update flow protects identity.
+    for definition in definitions:
+        if definition["header"] == "Căn cước":
+            values[definition["name"]] = cccd
     values_by_column = {definition["column"]: values[definition["name"]] for definition in definitions}
     values_for_validation = {column: raw for column, raw in values_by_column.items()}
     values_for_validation["__original_stt"] = ""

@@ -398,6 +398,28 @@ class AuthAndPermissionsTests(unittest.TestCase):
         denied = client.get("/downloads/ds.xlsx", follow_redirects=True)
         self.assertIn("Bạn không có quyền xuất tệp Excel", denied.get_data(as_text=True))
 
+    def test_only_admin_can_change_the_shared_workbook(self):
+        import io
+        from unittest.mock import patch
+
+        for username, permissions in (("source_viewer", {"can_read": True}),
+                                      ("source_editor", {"can_read": True, "can_update": True, "can_create": True})):
+            create_user(username, "pass1234", must_change_password=False, **permissions)
+            client = app.app.test_client()
+            self._login(client, username, "pass1234")
+            home = client.get("/").get_data(as_text=True)
+            self.assertNotIn('href="/choose"', home)
+            self.assertNotIn('action="/load"', home)
+            csrf = re.search(r'name="csrf_token" value="([^"]+)"', home).group(1)
+            before = app.state["workbook"]
+            with patch.object(app, "native_workbook_dialog") as dialog:
+                response = client.get("/choose", follow_redirects=True)
+                self.assertIn("Chỉ Quản trị viên", response.get_data(as_text=True))
+                dialog.assert_not_called()
+            response = client.post("/load", data={"csrf_token": csrf, "workbook": (io.BytesIO(self.workbook_path.read_bytes()), "other.xlsx")}, follow_redirects=True)
+            self.assertIn("Chỉ Quản trị viên", response.get_data(as_text=True))
+            self.assertEqual(app.state["workbook"], before)
+
     def test_export_permission_and_history_of_bulk_actions(self):
         create_user("exporter", "pass1234", can_read=True, can_update=True, can_export=True, must_change_password=False)
         client = app.app.test_client()

@@ -30,6 +30,8 @@ Trình duyệt sẽ mở tại `http://127.0.0.1:3000`.
 
 **Nhập file CA** (nút *Nhập file CA*): đọc các tệp khu phố của bộ CA và cho xem trước, chưa ghi gì. Khi xác nhận, theo CCCD: người chưa có được thêm mới; người đã có được cập nhật các ô mà file CA có dữ liệu và khác hiện tại (ô trống trong file CA không xóa dữ liệu đang có, Khu phố lấy từ cột *Khu phố mới*). Tất cả ghi một lần, có bản sao lưu Excel trước đó và có nhật ký từng người (giá trị cũ → mới).
 
+Bản xem trước CA thuộc phiên trình duyệt đã tải tệp lên. Nếu đổi tệp Excel hoặc dữ liệu tổng thay đổi sau khi xem trước, hãy chọn lại file CA. Cập nhật hồ sơ đã có cần quyền *Sửa*; tài khoản chỉ có quyền *Tạo* có thể chọn *Chỉ thêm mới*.
+
 Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập file CA, tải tài liệu, xuất Excel) được ghi vào nhật ký theo người dùng; quản trị viên xem tại **Nhật ký**. Quyền được nạp lúc đăng nhập: sau khi đổi quyền, người đó cần đăng nhập lại.
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
@@ -87,6 +89,10 @@ File này sẽ: hỏi đặt mật khẩu admin mới nếu còn mật khẩu m�
 Chế độ online (`QLHS_ONLINE=1`) tắt giới hạn mạng nội bộ nên bảo vệ bằng: bắt buộc đăng nhập, khóa 15 phút sau 5 lần sai mật khẩu, giới hạn 30 lượt tra cứu CCCD/10 phút và 5 hồ sơ khách tạo/giờ cho mỗi địa chỉ, cookie phiên chỉ gửi qua https.
 
 Lưu ý: mọi người dùng chung một tệp Excel và một cơ sở dữ liệu trên máy chạy ứng dụng; chưa có cơ chế khóa khi nhiều người lưu cùng lúc. Các nút "Mở bằng Excel" / "Đổi tệp Excel" tác động lên máy chạy ứng dụng.
+
+Chỉ Quản trị viên được chọn hoặc tải lên tệp Excel để đổi nguồn dữ liệu chung.
+
+Nếu đang truy cập từ máy khác hoặc hộp chọn tệp không mở, tại trang danh sách chọn **Hoặc đổi bằng cách tải lên bản sao Excel**, chọn tệp rồi bấm **Dùng bản sao đã tải lên**. Ứng dụng sẽ sử dụng bản sao trên máy chạy ứng dụng; các thay đổi trong ứng dụng được ghi vào bản sao này. Tệp cùng tên đã tải lên trước đó không bị ghi đè.
 
 ## Chạy trên Windows
 

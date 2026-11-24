@@ -132,6 +132,9 @@ def parse_row(row, columns):
     values["Tên khai sinh"] = name
     values["TÊN THƯỜNG DÙNG"] = name.upper()
     citizen_id = normalized_citizen_id(cell(CITIZEN_ID))
+    if citizen_id and not re.fullmatch(r"\d{12}", citizen_id):
+        notes.append(f"CCCD không hợp lệ \"{display_value(cell(CITIZEN_ID))}\"")
+        citizen_id = ""
     values["Căn cước"] = citizen_id
 
     job = lines_of(cell(JOB))

@@ -13,20 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 if __name__ == "__main__":
     if "--choose-workbook" in sys.argv[1:]:
-        # This GUI owns the main thread of a fresh process, never a Flask worker.
-        import tkinter as tk
-        from tkinter import filedialog
+        from quan_ly_ho_so.workbook.manager import native_workbook_dialog
 
-        root = tk.Tk()
-        root.withdraw()
-        try:
-            selected = filedialog.askopenfilename(
-                parent=root, title="Chọn tệp Excel",
-                filetypes=[("Tệp Excel", "*.xlsx *.xlsm")],
-            )
-            print(selected, end="")
-        finally:
-            root.destroy()
+        selected = native_workbook_dialog()
+        if sys.stdout is not None:
+            print(selected or "", end="")
     else:
         from quan_ly_ho_so.app import main
         main()
