@@ -9,7 +9,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from quan_ly_ho_so.config import CACHE_SEARCH_SCOPE, FILTER_DB_COLUMNS, SUPPORTED_SUFFIXES, UNSET_DIEN_FILTER
+from quan_ly_ho_so.config import CACHE_SEARCH_SCOPE, FILTER_DB_COLUMNS, SUPPORTED_SUFFIXES, UNSET_DIEN_FILTER, UNSET_QUARTER_FILTER
 from quan_ly_ho_so.errors import StaleWorkbookError, WorkbookError
 from quan_ly_ho_so.forms.enums import NvqsStatus
 from quan_ly_ho_so.state import current_database_path, state
@@ -665,6 +665,11 @@ def query_records(query, filters, limit, offset):
         parameters.extend(dien_codes)
     if dien_conditions:
         conditions.append(f"({' OR '.join(dien_conditions)})")
+    quarters = filters.get("quarter", [])
+    if quarters:
+        selected = ["" if quarter == UNSET_QUARTER_FILTER else quarter for quarter in quarters]
+        conditions.append(f"COALESCE(quarter, '') IN ({', '.join('?' * len(selected))})")
+        parameters.extend(selected)
     for key, column, operator in (
         ("created_from", "created_at", ">="), ("created_to", "created_at", "<="),
         ("updated_from", "updated_at", ">="), ("updated_to", "updated_at", "<="),

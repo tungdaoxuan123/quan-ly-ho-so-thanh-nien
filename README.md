@@ -36,7 +36,7 @@ Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
 
-Mặc định ứng dụng chỉ mở trên máy đang chạy (`127.0.0.1`). Để máy khác trong cùng mạng truy cập:
+Bản `.exe` Windows mặc định lắng nghe trên `0.0.0.0` để các máy trong cùng mạng truy cập qua HTTPS. Mở `QuanLyHoSoThanhNien.exe`, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, cho phép trên mạng nội bộ đang sử dụng. Khi chạy từ mã nguồn, có thể bật LAN bằng các cách sau:
 
 - **macOS:** nhấp đúp `Chay Quan Ly Ho So (LAN).command`.
 - **Windows:** nhấp đúp `Chay Quan Ly Ho So (LAN).bat`. Cửa sổ sẽ hiện địa chỉ dạng `https://192.168.x.x:3000`; nếu Windows hỏi về tường lửa, chọn *Private networks* → *Allow access*.

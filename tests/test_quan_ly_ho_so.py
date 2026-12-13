@@ -12,7 +12,7 @@ from openpyxl import Workbook, load_workbook
 import quan_ly_ho_so.app as app
 from quan_ly_ho_so.audit import get_audit_logs
 from quan_ly_ho_so.auth import set_auth_database_path
-from quan_ly_ho_so.word.export import generate_document
+from quan_ly_ho_so.word.export import build_document, combine_booklet, generate_document
 
 
 
@@ -174,6 +174,25 @@ class QuanLyHoSoTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(html.count('name="occupation" value="Sinh viên" checked'), 1)
         self.assertEqual(html.count('name="occupation" value="Nông dân" checked'), 1)
+
+    def test_quarter_filter_combines_selections_and_other_filters(self):
+        client = self.admin_client()
+        page = client.get("/").get_data(as_text=True)
+        csrf = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+        for stt, quarter in (("1", "Khu phố 1"), ("2", "Khu phố 10")):
+            response = client.post("/bulk/khu-pho", data={"csrf_token": csrf, "stt": stt, "bulk_quarter": quarter})
+            self.assertEqual(response.status_code, 302)
+
+        def matches(**filters):
+            html = client.get("/", query_string=filters).get_data(as_text=True)
+            return re.findall(r'class="stt">(\d+)</td>', html), html
+
+        rows, html = matches(quarter="khu pho 1")
+        self.assertEqual(rows, ["1"])
+        self.assertRegex(html, r'name="quarter" value="Khu phố 1"\s+checked')
+        self.assertEqual(matches(quarter=["Khu phố 1", "Khu phố 10"])[0], ["1", "2"])
+        self.assertEqual(matches(quarter=["Khu phố 1", "Khu phố 10"], birth_year="2004")[0], ["2"])
+        self.assertEqual(matches(quarter="__none__")[0], ["3"])
 
     def test_list_export_appends_quarter_before_dien(self):
         from quan_ly_ho_so.workbook.list_export import build_list_workbook
@@ -538,6 +557,19 @@ class QuanLyHoSoTests(unittest.TestCase):
                 signature,
                 original_stt="1",
             )
+
+    def test_inserted_word_values_are_bold_in_single_document_and_booklet(self):
+        first, _ = build_document(self.workbook_path, app.state["sheet"], 3, TEMPLATE)
+        second, _ = build_document(self.workbook_path, app.state["sheet"], 4, TEMPLATE)
+        for doc in (first, combine_booklet([first, second], TEMPLATE)):
+            common_name = next(p for p in doc.paragraphs if p.text.startswith("Họ, chữ đệm và tên thường dùng:"))
+            self.assertTrue(common_name.text.startswith("Họ, chữ đệm và tên thường dùng: NGUYỄN VĂN AN"))
+            self.assertFalse(common_name.runs[0].bold)
+            self.assertTrue(any(run.bold and run.text == "NGUYỄN VĂN AN" for run in common_name.runs))
+            birth = next(p for p in doc.paragraphs if p.text.startswith("Sinh ngày:") and "2005" in p.text)
+            self.assertTrue(any(run.bold and run.text == "2005" for run in birth.runs))
+            self.assertTrue(any("Giới tính" in run.text and not run.bold for run in birth.runs))
+            self.assertNotIn("{{", "\n".join(p.text for p in doc.paragraphs))
 
     def test_browser_routes_and_word_generation(self):
         client = app.app.test_client()

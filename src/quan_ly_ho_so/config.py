@@ -30,6 +30,7 @@ CACHE_SEARCH_SCOPE = "identity-v3"
 SUPPORTED_SUFFIXES = {".xlsx", ".xlsm"}
 # Sentinel for the "Diện" filter, since an empty value already means "no filter".
 UNSET_DIEN_FILTER = "__none__"
+UNSET_QUARTER_FILTER = "__none__"
 # The quarters (khu phố) this ward is divided into. Observed 1-55 in the current records; edit this
 # single line if the list changes.
 QUARTER_CHOICES = [f"Khu phố {number}" for number in range(1, 56)]

@@ -659,13 +659,13 @@ class LiveFeatures(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), before)
 
     def test_36_packaged_https_and_silent_tls_client(self):
-        # Use a second loopback address to enter the EXE's LAN/TLS branch without
-        # exposing this disposable server to the network. Validate CA + localhost SAN.
+        # With no host override, the Windows EXE must bind to every interface.
+        # Connecting via a second loopback address verifies this without a second device.
         self.assertIn("Đã đổi mật khẩu", self.admin.post("/admin/change-password", {
             "current_password": "admin123", "new_password": "LiveHttps123!", "confirm_password": "LiveHttps123!"},
             token=self.admin.token("/admin")))
         self.stop()
-        self.env["QLHS_HOST"] = "127.0.0.2"
+        del self.env["QLHS_HOST"]
         cls = self.__class__
         cls.process = subprocess.Popen([str(self.folder / "QuanLyHoSoThanhNien.exe")], cwd=self.root,
                                        env=self.env, stdout=self.log, stderr=self.log,

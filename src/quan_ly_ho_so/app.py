@@ -72,6 +72,7 @@ from quan_ly_ho_so.config import (
     SUPPORTED_SUFFIXES,
     TEMPLATE,
     UNSET_DIEN_FILTER,
+    UNSET_QUARTER_FILTER,
     QUARTER_CHOICES,
     UPLOAD_DIR,
 )
@@ -610,6 +611,7 @@ def index():
             read_only=state["workbook"].suffix.lower() == ".xlsm",
             dien_options=NvqsStatus.options(),
             unset_dien=UNSET_DIEN_FILTER,
+            unset_quarter=UNSET_QUARTER_FILTER,
             selection_scope="",
             quarter_choices=QUARTER_CHOICES,
             import_report=None,
@@ -629,6 +631,10 @@ def index():
     filters["dien"] = [
         code for code in dict.fromkeys(request.args.getlist("dien"))
         if code in NvqsStatus.__members__ or code == UNSET_DIEN_FILTER
+    ]
+    wanted_quarters = {fold(value) for value in request.args.getlist("quarter")}
+    filters["quarter"] = [
+        quarter for quarter in (UNSET_QUARTER_FILTER, *QUARTER_CHOICES) if fold(quarter) in wanted_quarters
     ]
     try:
         page = max(1, int(request.args.get("page", "1")))
@@ -667,6 +673,7 @@ def index():
         read_only=state["workbook"].suffix.lower() == ".xlsm",
         dien_options=NvqsStatus.options(),
         unset_dien=UNSET_DIEN_FILTER,
+        unset_quarter=UNSET_QUARTER_FILTER,
         selection_scope=f"{state['workbook']}:{state['sheet']}",
         quarter_choices=QUARTER_CHOICES,
         import_report=ca_session_state().pop("report", None) or pending_ca_report(),
@@ -1773,8 +1780,10 @@ def main():
     if "--setup" in sys.argv[1:]:
         ensure_admin_password()
         return
-    # QLHS_HOST=0.0.0.0 opens the app to the local network; by default only this computer can reach it.
-    host = os.environ.get("QLHS_HOST") or os.environ.get("FLASK_RUN_HOST", "127.0.0.1")
+    # The Windows build serves the LAN by default. Source and tunnel launches default to loopback.
+    windows_build = sys.platform == "win32" and getattr(sys, "frozen", False)
+    default_host = "0.0.0.0" if windows_build and not online_mode() else "127.0.0.1"
+    host = os.environ.get("QLHS_HOST") or os.environ.get("FLASK_RUN_HOST") or default_host
     port = int(os.environ.get("FLASK_RUN_PORT", "3000"))
     debug = os.environ.get("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
     open_browser = os.environ.get("OPEN_BROWSER", "1").lower() in ("1", "true", "yes")

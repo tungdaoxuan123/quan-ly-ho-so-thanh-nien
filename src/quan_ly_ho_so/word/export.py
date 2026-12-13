@@ -7,9 +7,12 @@ import re
 from pathlib import Path
 
 from docx import Document
+from docx.oxml import OxmlElement
+from docx.text.run import Run
 from openpyxl import load_workbook
 
 WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+TOKEN = re.compile(r"\{\{(\w+)\}\}")
 
 
 def text(value):
@@ -24,23 +27,33 @@ def safe_filename(value):
 
 
 def replace_tokens(document, values):
-    paragraphs = list(document.paragraphs)
-    for table in document.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                paragraphs.extend(cell.paragraphs)
-    for paragraph in paragraphs:
-        for run in paragraph.runs:
-            # Reassigning run.text rebuilds the run from plain text, which would
-            # silently delete non-text content (like the photo-box drawing) from
-            # runs that don't hold a token. Only touch runs that need replacing.
-            if "{{" not in run.text:
+    for element in document.element.body.xpath(".//w:r"):
+        run = Run(element, document)
+        original = run.text
+        matches = [match for match in TOKEN.finditer(original) if match[1] in values]
+        if not matches:
+            continue
+        # The template puts labels and tokens in the same run. Keep its style
+        # on each piece, and apply bold only to the inserted values.
+        pieces = []
+        start = 0
+        for match in matches:
+            pieces.append((original[start:match.start()], False))
+            pieces.append((values[match[1]], True))
+            start = match.end()
+        pieces.append((original[start:], False))
+        for content, inserted in pieces:
+            if not content:
                 continue
-            new_text = run.text
-            for key, value in values.items():
-                new_text = new_text.replace("{{" + key + "}}", value)
-            if new_text != run.text:
-                run.text = new_text
+            replacement = OxmlElement("w:r")
+            if element.rPr is not None:
+                replacement.append(copy.deepcopy(element.rPr))
+            new_run = Run(replacement, document)
+            new_run.text = content
+            if inserted:
+                new_run.bold = True
+            element.addprevious(replacement)
+        element.getparent().remove(element)
 
 
 def unique_output_path(output_dir, name, suffix=".docx"):
