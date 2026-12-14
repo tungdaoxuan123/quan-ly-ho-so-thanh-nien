@@ -282,11 +282,14 @@ class LiveFeatures(unittest.TestCase):
             self.assertIn("NGUYỄN VĂN AN", self.admin.page("/?page=" + page))
         self.assertEqual(json.loads(self.admin.page("/api/status"))["record_count"], 3)
 
-    def test_08_create_edit_backup_validation(self):
-        before = self.source.read_bytes()
+    def test_08_create_edit_manual_backup_validation(self):
+        pattern = f"{self.source.stem}.backup-*.xlsx"
         self.assertIn("Đã lưu hồ sơ", self.edit(**{"Nghề nghiệp": "Kỹ sư TEST LIVE"}))
         self.assertEqual(self.record()["Nghề nghiệp"], "Kỹ sư TEST LIVE")
-        self.assertTrue(any(p.read_bytes() == before for p in self.source.parent.glob("*.backup-*.xlsx")))
+        self.assertFalse(list(self.source.parent.glob(pattern)))
+        self.assertIn("Đã sao lưu Excel", self.admin.post("/backup-excel"))
+        backup, = self.source.parent.glob(pattern)
+        self.assertEqual(backup.read_bytes(), self.source.read_bytes())
         for changes, message in (({"TÊN THƯỜNG DÙNG": ""}, "bắt buộc"), ({"Căn cước": "123"}, "12 chữ số"),
                                  ({"Căn cước": "001204000002"}, "hồ sơ khác"), ({"Năm sinh": "-1"}, "không âm")):
             with self.subTest(changes=changes):

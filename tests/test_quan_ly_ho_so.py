@@ -427,7 +427,7 @@ class QuanLyHoSoTests(unittest.TestCase):
             self.assertIn("0 sẽ được thêm mới", again)
             self.assertIn("0 sẽ được cập nhật", again)
             self.assertNotIn("Cập nhật 0", again)
-        self.assertEqual(len(list(self.workbook_path.parent.glob("records.backup-*.xlsx"))), 1)
+        self.assertEqual(list(self.workbook_path.parent.glob("records.backup-*.xlsx")), [])
 
     def test_ca_preview_is_session_scoped_and_rejects_newer_workbook(self):
         from tests.check_live_features import LiveFeatures
@@ -522,19 +522,18 @@ class QuanLyHoSoTests(unittest.TestCase):
     def test_edit_and_add_preserve_workbook_shape(self):
         signature = app.signature_token(app.state["signature"])
         name_column = app.state["headers"]["TÊN THƯỜNG DÙNG"]
-        row, stt, backup = app.save_person(
+        row, stt = app.save_person(
             self.workbook_path, app.state["sheet"], {name_column: "EDITED TEST"}, signature, original_stt="1"
         )
         self.assertEqual((row, stt), (3, "1"))
-        self.assertTrue(backup.is_file())
 
         app.set_workbook(self.workbook_path, persist=False)
         signature = app.signature_token(app.state["signature"])
-        row, stt, backup = app.save_person(
+        row, stt = app.save_person(
             self.workbook_path, app.state["sheet"], {name_column: "ADDED TEST"}, signature
         )
         self.assertEqual((row, stt), (6, "4"))
-        self.assertTrue(backup.is_file())
+        self.assertEqual(list(self.workbook_path.parent.glob("records.backup-*.xlsx")), [])
         workbook = load_workbook(self.workbook_path, read_only=True, data_only=False)
         sheet = workbook.active
         self.assertEqual(sheet.cell(3, name_column).value, "EDITED TEST")
@@ -542,6 +541,23 @@ class QuanLyHoSoTests(unittest.TestCase):
         self.assertEqual(sheet.cell(6, app.state["headers"]["STT"]).value, 4)
         self.assertEqual(sheet.max_column, self.header_count)
         workbook.close()
+
+    def test_manual_backup_copies_active_workbook_without_switching(self):
+        client = self.admin_client()
+        before = self.workbook_path.read_bytes()
+        page = client.get("/").get_data(as_text=True)
+        form = re.search(r'action="/backup-excel" method="post"><input type="hidden" name="csrf_token" value="([^"]+)"', page)
+        self.assertIsNotNone(form)
+        client.post("/backup-excel", data={"csrf_token": "bad"})
+        self.assertEqual(list(self.workbook_path.parent.glob("records.backup-*.xlsx")), [])
+        for _ in range(2):
+            result = client.post("/backup-excel", data={"csrf_token": form[1]}, follow_redirects=True)
+            self.assertIn("Đã sao lưu Excel", result.get_data(as_text=True))
+        backups = list(self.workbook_path.parent.glob("records.backup-*.xlsx"))
+        self.assertEqual(len(backups), 2)
+        self.assertTrue(all(backup.read_bytes() == before for backup in backups))
+        self.assertEqual(app.state["workbook"], self.workbook_path)
+        self.assertEqual(self.workbook_path.read_bytes(), before)
 
     def test_stale_form_is_rejected(self):
         signature = app.signature_token(app.state["signature"])

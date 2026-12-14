@@ -410,6 +410,7 @@ class AuthAndPermissionsTests(unittest.TestCase):
             home = client.get("/").get_data(as_text=True)
             self.assertNotIn('href="/choose"', home)
             self.assertNotIn('action="/load"', home)
+            self.assertNotIn('action="/backup-excel"', home)
             csrf = re.search(r'name="csrf_token" value="([^"]+)"', home).group(1)
             before = app.state["workbook"]
             with patch.object(app, "native_workbook_dialog") as dialog:
@@ -418,6 +419,9 @@ class AuthAndPermissionsTests(unittest.TestCase):
                 dialog.assert_not_called()
             response = client.post("/load", data={"csrf_token": csrf, "workbook": (io.BytesIO(self.workbook_path.read_bytes()), "other.xlsx")}, follow_redirects=True)
             self.assertIn("Chỉ Quản trị viên", response.get_data(as_text=True))
+            response = client.post("/backup-excel", data={"csrf_token": csrf}, follow_redirects=True)
+            self.assertIn("Chỉ Quản trị viên", response.get_data(as_text=True))
+            self.assertEqual(list(self.workbook_path.parent.glob("*.backup-*.xlsx")), [])
             self.assertEqual(app.state["workbook"], before)
 
     def test_export_permission_and_history_of_bulk_actions(self):

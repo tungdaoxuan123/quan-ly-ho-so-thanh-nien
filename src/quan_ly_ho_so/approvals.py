@@ -319,7 +319,7 @@ def approve_request(
         raise ValueError("Yêu cầu không có thay đổi nào để phê duyệt.")
 
     # Save to Excel workbook atomically
-    row, stt, backup = save_person(
+    _, stt = save_person(
         state["workbook"],
         state["sheet"],
         updates,

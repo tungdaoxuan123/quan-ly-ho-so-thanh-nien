@@ -50,6 +50,24 @@ def unique_backup_path(path):
     return candidate
 
 
+def backup_workbook(path):
+    """Copy the current Excel file without changing the active workbook."""
+    path = validate_workbook_path(path)
+    signature = file_signature(path)
+    with tempfile.NamedTemporaryFile(prefix=".backup-", suffix=".tmp", dir=path.parent, delete=False) as temporary:
+        temp_path = Path(temporary.name)
+    try:
+        shutil.copyfile(path, temp_path)
+        if file_signature(path) != signature:
+            raise StaleWorkbookError("Tệp Excel thay đổi trong lúc sao lưu. Hãy thử lại.")
+        with state_lock:
+            destination = unique_backup_path(path)
+            os.replace(temp_path, destination)
+        return destination
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
 def checked_writable_path(path, expected_signature):
     """Validate `path` for a write: an .xlsx, unchanged since `expected_signature`, and not open in Excel."""
     path = validate_workbook_path(path)
@@ -65,8 +83,7 @@ def checked_writable_path(path, expected_signature):
 
 
 def replace_workbook(path, workbook):
-    """Save `workbook` over `path` atomically, keeping the old file as a backup, and return the backup's path."""
-    backup_name = unique_backup_path(path)
+    """Validate the updated workbook before replacing the active file atomically."""
     with tempfile.NamedTemporaryFile(prefix=f".{path.stem}-", suffix=path.suffix, dir=path.parent, delete=False) as temporary:
         temp_name = temporary.name
     try:
@@ -74,7 +91,6 @@ def replace_workbook(path, workbook):
         workbook.close()
         check = load_workbook(temp_name, read_only=True, data_only=False)
         check.close()
-        shutil.copy2(path, backup_name)
         os.replace(temp_name, path)
     except BaseException:
         try:
@@ -82,7 +98,6 @@ def replace_workbook(path, workbook):
         except OSError:
             logging.warning("Could not remove temporary workbook %s", temp_name)
         raise
-    return backup_name
 
 
 def last_person_row(sheet, stt_column, name_column):
@@ -102,7 +117,7 @@ def last_person_row(sheet, stt_column, name_column):
 
 
 def save_person(path, sheet_name, updates, expected_signature, original_stt=None):
-    """Atomically update one record and preserve a recoverable backup."""
+    """Atomically save one record and return its row number and STT."""
     path = checked_writable_path(path, expected_signature)
     workbook = load_workbook(path, read_only=False, data_only=False)
     try:
@@ -136,8 +151,8 @@ def save_person(path, sheet_name, updates, expected_signature, original_stt=None
             raise WorkbookError("TÊN THƯỜNG DÙNG là thông tin bắt buộc.")
         saved_stt = display_value(sheet.cell(target_row, stt_column).value)
 
-        backup_name = replace_workbook(path, workbook)
-        return target_row, saved_stt, backup_name
+        replace_workbook(path, workbook)
+        return target_row, saved_stt
     except PermissionError as error:
         raise WorkbookBusyError("Excel đang mở tệp này hoặc thư mục không cho phép ghi tệp.") from error
     finally:
@@ -148,7 +163,7 @@ def save_person(path, sheet_name, updates, expected_signature, original_stt=None
 
 
 def append_people(path, sheet_name, people, expected_signature, updates=()):
-    """Append new records and update existing ones in one atomic write; return ([new STTs], backup path).
+    """Append new records and update existing ones in one atomic write. Return the new STTs.
 
     `people` is a list of {normalized header: value}; headers the sheet lacks are ignored.
     `updates` is a list of (row number, CCCD, {header: value}): only those cells are rewritten, and the row
@@ -187,7 +202,8 @@ def append_people(path, sheet_name, people, expected_signature, updates=()):
             if not display_value(sheet.cell(row, name_column).value):
                 raise WorkbookError("TÊN THƯỜNG DÙNG là thông tin bắt buộc.")
             assigned.append(str(highest_stt + offset))
-        return assigned, replace_workbook(path, workbook)
+        replace_workbook(path, workbook)
+        return assigned
     except PermissionError as error:
         raise WorkbookBusyError("Excel đang mở tệp này hoặc thư mục không cho phép ghi tệp.") from error
     finally:

@@ -80,7 +80,7 @@ from quan_ly_ho_so.auth.decorators import _is_api_request
 from quan_ly_ho_so import documents
 from quan_ly_ho_so.attachments import AttachmentError, document_thumbnail, prepare_document
 from quan_ly_ho_so.audit import compute_changes, get_audit_logs, log_action
-from quan_ly_ho_so.errors import StaleWorkbookError
+from quan_ly_ho_so.errors import StaleWorkbookError, WorkbookError
 from quan_ly_ho_so.forms.enums import NvqsStatus
 from quan_ly_ho_so.forms.fields import (
     CITIZEN_ID_ERROR,
@@ -134,7 +134,7 @@ from quan_ly_ho_so.workbook.manager import (
     refresh_state,
     set_workbook,
 )
-from quan_ly_ho_so.workbook.writer import append_people, save_person
+from quan_ly_ho_so.workbook.writer import append_people, backup_workbook, save_person
 
 app = Flask(__name__)
 app.secret_key = get_persistent_secret_key()
@@ -752,6 +752,25 @@ def load_uploaded_workbook():
     return redirect(url_for("index"))
 
 
+@app.post("/backup-excel")
+@auth_required(role="admin")
+def backup_excel():
+    if not valid_csrf(request.form.get("csrf_token")):
+        flash("Phiên làm việc đã hết hạn. Hãy thử lại.", "error")
+        return redirect(url_for("index"))
+    workbook = state["workbook"]
+    if workbook is None:
+        flash("Hãy chọn tệp Excel trước khi sao lưu.", "error")
+        return redirect(url_for("index"))
+    try:
+        backup = backup_workbook(workbook)
+    except (OSError, WorkbookError) as error:
+        flash(f"Không thể sao lưu tệp Excel: {error}", "error")
+    else:
+        flash(f"Đã sao lưu Excel: {backup.name}. Bản sao nằm cạnh tệp Excel đang dùng trên máy chủ.", "success")
+    return redirect(url_for("index"))
+
+
 @app.get("/open-excel")
 @auth_required
 def open_excel():
@@ -856,7 +875,7 @@ def save_person_route():
     old_form_values = form_values(record) if record else {}
     updates = {column: coerce_cell_value(headers_by_column[column], raw) for column, raw in values_by_column.items()}
     try:
-        row, stt, backup = save_person(
+        _, stt = save_person(
             state["workbook"], state["sheet"], updates, request.form.get("signature", ""), original_stt=original_stt,
         )
         if record is not None:
@@ -875,7 +894,7 @@ def save_person_route():
         else:
             log_action(username, "create", str(stt), record_name, {"fields": {labels_by_name.get(k, k): v for k, v in values.items() if v}})
         refresh_state(force=True)
-        flash(f"Đã lưu hồ sơ STT {stt}. Bản sao lưu: {backup.name}", "success")
+        flash(f"Đã lưu hồ sơ STT {stt}.", "success")
         return redirect(url_for("index"))
     except Exception as error:
         logging.exception("Could not save workbook: %s", error)
@@ -1131,13 +1150,12 @@ def bulk_update_quarter():
     return apply_to_selection("quarter", value, "Khu phố", value)
 
 
-def ca_report(pending, plan, backup="", preview=False):
+def ca_report(pending, plan, preview=False):
     """What the import page shows, both as a preview before adding and as the result afterwards."""
     return {
         "preview": preview,
         "files": pending["files"],
         "read": len(pending["people"]),
-        "backup": backup,
         "errors": pending["errors"],
         "counts": {key: len(value) for key, value in plan.items()},
         "groups": [
@@ -1204,13 +1222,12 @@ def import_ca_confirm():
         if plan["update"] and not current_user().get("can_update"):
             flash("Bạn không có quyền chỉnh sửa hồ sơ đã có. Hãy chọn chỉ thêm mới hoặc liên hệ Quản trị viên.", "error")
             return redirect(url_for("index"))
-        backup = None
         if plan["add"] or plan["update"]:
             updates = [
                 (person["row"], person["citizen_id"], {c["header"]: c["value"] for c in person["changes"] if c["header"]})
                 for person in plan["update"]
             ]
-            stts, backup = append_people(
+            stts = append_people(
                 state["workbook"], state["sheet"], [person["values"] for person in plan["add"]],
                 signature_token(state["signature"]), updates,
             )
@@ -1235,7 +1252,7 @@ def import_ca_confirm():
         flash(f"Không thể thêm người từ file CA: {error}", "error")
         return redirect(url_for("index"))
     ca_session_state().pop("pending", None)
-    ca_session_state(create=True)["report"] = ca_report(pending, plan, backup.name if backup else "")
+    ca_session_state(create=True)["report"] = ca_report(pending, plan)
     return redirect(url_for("index"))
 
 
@@ -1531,7 +1548,7 @@ def guest_save():
     headers_by_column = {definition["column"]: definition["header"] for definition in definitions}
     updates = {column: coerce_cell_value(headers_by_column[column], raw) for column, raw in values_by_column.items()}
     try:
-        row, stt, backup = save_person(
+        _, stt = save_person(
             state["workbook"], state["sheet"], updates, request.form.get("signature", ""),
         )
         refresh_state(force=True)

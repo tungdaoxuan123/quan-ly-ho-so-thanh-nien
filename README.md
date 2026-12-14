@@ -28,7 +28,7 @@ Trình duyệt sẽ mở tại `http://127.0.0.1:3000`.
 - **Chỉ xem và in:** chỉ quyền *Xem* — xem hồ sơ, xem trước, tạo Word (in); không xuất Excel, không sửa.
 - **Cập nhật:** *Tạo + Xem + Sửa*. Quyền *Xuất file* (Excel hàng loạt, Excel theo diện) và *Xóa* tích riêng.
 
-**Nhập file CA** (nút *Nhập file CA*): đọc các tệp khu phố của bộ CA và cho xem trước, chưa ghi gì. Khi xác nhận, theo CCCD: người chưa có được thêm mới; người đã có được cập nhật các ô mà file CA có dữ liệu và khác hiện tại (ô trống trong file CA không xóa dữ liệu đang có, Khu phố lấy từ cột *Khu phố mới*). Tất cả ghi một lần, có bản sao lưu Excel trước đó và có nhật ký từng người (giá trị cũ → mới).
+**Nhập file CA** (nút *Nhập file CA*): đọc các tệp khu phố của bộ CA và cho xem trước, chưa ghi gì. Khi xác nhận, theo CCCD: người chưa có được thêm mới; người đã có được cập nhật các ô mà file CA có dữ liệu và khác hiện tại (ô trống trong file CA không xóa dữ liệu đang có, Khu phố lấy từ cột *Khu phố mới*). Tất cả ghi một lần và có nhật ký từng người (giá trị cũ → mới). Để giữ bản Excel trước khi nhập, quản trị viên bấm **Sao lưu Excel** trước khi xác nhận.
 
 Bản xem trước CA thuộc phiên trình duyệt đã tải tệp lên. Nếu đổi tệp Excel hoặc dữ liệu tổng thay đổi sau khi xem trước, hãy chọn lại file CA. Cập nhật hồ sơ đã có cần quyền *Sửa*; tài khoản chỉ có quyền *Tạo* có thể chọn *Chỉ thêm mới*.
 
@@ -108,7 +108,7 @@ Tệp thực thi Windows phải được tạo trên Windows. Thư mục `dist\Q
 1. Chọn tệp Excel gốc. Ứng dụng sẽ ghi nhớ đường dẫn và tạo cache SQLite trên máy đang dùng. Lần mở sau sẽ dùng lại cache nếu Excel chưa thay đổi.
 2. Dùng ô tìm kiếm để tra cứu theo họ tên, STT, CCCD hoặc nội dung hồ sơ. Mở `Bộ lọc nâng cao` khi cần lọc theo năm sinh, nghề nghiệp, học vấn, dân tộc, tôn giáo hoặc địa chỉ.
 3. Chọn `Sửa` để cập nhật hồ sơ, hoặc `Thêm hồ sơ` để tạo người mới. Hồ sơ mới được cấp STT kế tiếp.
-4. Lưu và đóng Excel trước khi bấm `Lưu vào Excel` trong ứng dụng. Hệ thống tạo một tệp sao lưu có tên `.backup-YYYYMMDD-HHMMSS.xlsx` cạnh tệp gốc trước khi thay thế tệp.
+4. Lưu và đóng Excel trước khi bấm `Lưu vào Excel` trong ứng dụng. Khi cần sao lưu, quản trị viên bấm **Sao lưu Excel** trên trang danh sách. Ứng dụng tạo tệp `.backup-YYYYMMDD-HHMMSS.xlsx` cạnh file đang dùng trên máy chủ. Mỗi lần bấm lưu một bản của dữ liệu tại thời điểm đó, còn các thao tác cập nhật hồ sơ không tự tạo bản sao.
 5. Chọn `Tạo Word`. Tệp được tải về trình duyệt và lưu tại thư mục `Hồ sơ thanh niên đã tạo` cạnh tệp Excel, với tên `STT - Họ tên.docx`.
 
 Nếu một người khác đã lưu thay đổi trong Excel, bấm `Làm mới`. Ứng dụng cũng tự phát hiện tệp đã thay đổi và đồng bộ lại SQLite. Khi tệp thay đổi trong lúc đang sửa hồ sơ, ứng dụng sẽ yêu cầu mở lại hồ sơ để tránh ghi đè dữ liệu mới.
