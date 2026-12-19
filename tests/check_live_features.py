@@ -702,5 +702,5 @@ class LiveFeatures(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    LiveFeatures.package = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/native-picker/QuanLyHoSoThanhNien").resolve()
+    LiveFeatures.package = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/QuanLyHoSoThanhNien").resolve()
     unittest.main(argv=[sys.argv[0], *sys.argv[2:]], verbosity=2)

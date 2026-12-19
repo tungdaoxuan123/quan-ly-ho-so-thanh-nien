@@ -52,7 +52,7 @@ Chưa thao tác trực quan từng nút trên mọi màn hình/kích thước; c
 ```powershell
 $env:PYTHONUTF8='1'
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
-.\.venv\Scripts\python.exe tests\check_live_features.py dist\native-picker\QuanLyHoSoThanhNien
+.\.venv\Scripts\python.exe tests\check_live_features.py dist\QuanLyHoSoThanhNien
 .\.venv\Scripts\python.exe tests\check_offline_package.py
 ```
 

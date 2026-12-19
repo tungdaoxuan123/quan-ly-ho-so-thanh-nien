@@ -10,7 +10,6 @@ import getpass
 import os
 import secrets
 import socket
-import subprocess
 import sys
 import threading
 import webbrowser
@@ -777,14 +776,9 @@ def open_excel():
     if state["workbook"] is None:
         return redirect(url_for("index"))
     try:
-        if os.name == "nt":
-            os.startfile(str(state["workbook"]))
-        elif sys.platform == "darwin":
-            subprocess.Popen(["open", str(state["workbook"])])
-        else:
-            subprocess.Popen(["xdg-open", str(state["workbook"])])
+        os.startfile(str(state["workbook"]))
         flash("Đã mở tệp bằng Excel hoặc ứng dụng bảng tính mặc định.", "success")
-    except (OSError, FileNotFoundError) as error:
+    except OSError as error:
         flash(f"Không thể mở tệp Excel: {error}", "error")
     return redirect(url_for("index"))
 
@@ -1673,14 +1667,6 @@ def lan_address():
 
 def lan_hostname():
     """This computer's mDNS name (name.local). Unlike the LAN address it stays the same after reconnecting to the Wi-Fi."""
-    if sys.platform == "darwin":
-        # macOS keeps the Bonjour name apart from the hostname, which the network's DHCP may override.
-        try:
-            name = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True, check=True).stdout.strip()
-            if name:
-                return f"{name}.local"
-        except (OSError, subprocess.CalledProcessError) as error:
-            logging.warning("Could not read the Bonjour name: %s", error)
     return f"{socket.gethostname().split('.')[0]}.local"
 
 

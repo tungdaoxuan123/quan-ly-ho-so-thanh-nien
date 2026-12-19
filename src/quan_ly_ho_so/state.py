@@ -2,7 +2,6 @@
 
 import logging
 import os
-import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -37,12 +36,7 @@ def settings_path():
     if _settings_file is not None:
         return _settings_file
 
-    if os.name == "nt":
-        root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-    elif sys.platform == "darwin":
-        root = Path.home() / "Library" / "Application Support"
-    else:
-        root = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 
     preferred = BASE_DIR
     fallbacks = (root / "Quan_Ly_Ho_So_Thanh_Nien", Path(tempfile.gettempdir()) / "Quan_Ly_Ho_So_Thanh_Nien")

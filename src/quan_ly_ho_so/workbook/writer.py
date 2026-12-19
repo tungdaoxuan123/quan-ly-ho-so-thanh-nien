@@ -82,7 +82,7 @@ def checked_writable_path(path, expected_signature):
     return path
 
 
-def replace_workbook(path, workbook):
+def replace_workbook(path, workbook, expected_signature):
     """Validate the updated workbook before replacing the active file atomically."""
     with tempfile.NamedTemporaryFile(prefix=f".{path.stem}-", suffix=path.suffix, dir=path.parent, delete=False) as temporary:
         temp_name = temporary.name
@@ -91,7 +91,10 @@ def replace_workbook(path, workbook):
         workbook.close()
         check = load_workbook(temp_name, read_only=True, data_only=False)
         check.close()
-        os.replace(temp_name, path)
+        # Recheck under the same lock as the replacement so concurrent saves cannot both commit.
+        with state_lock:
+            checked_writable_path(path, expected_signature)
+            os.replace(temp_name, path)
     except BaseException:
         try:
             Path(temp_name).unlink(missing_ok=True)
@@ -151,7 +154,7 @@ def save_person(path, sheet_name, updates, expected_signature, original_stt=None
             raise WorkbookError("TÊN THƯỜNG DÙNG là thông tin bắt buộc.")
         saved_stt = display_value(sheet.cell(target_row, stt_column).value)
 
-        replace_workbook(path, workbook)
+        replace_workbook(path, workbook, expected_signature)
         return target_row, saved_stt
     except PermissionError as error:
         raise WorkbookBusyError("Excel đang mở tệp này hoặc thư mục không cho phép ghi tệp.") from error
@@ -202,7 +205,7 @@ def append_people(path, sheet_name, people, expected_signature, updates=()):
             if not display_value(sheet.cell(row, name_column).value):
                 raise WorkbookError("TÊN THƯỜNG DÙNG là thông tin bắt buộc.")
             assigned.append(str(highest_stt + offset))
-        replace_workbook(path, workbook)
+        replace_workbook(path, workbook, expected_signature)
         return assigned
     except PermissionError as error:
         raise WorkbookBusyError("Excel đang mở tệp này hoặc thư mục không cho phép ghi tệp.") from error

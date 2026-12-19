@@ -574,6 +574,31 @@ class QuanLyHoSoTests(unittest.TestCase):
                 original_stt="1",
             )
 
+    def test_workbook_changed_after_staging_is_not_overwritten(self):
+        signature = app.signature_token(app.state["signature"])
+        name_column = app.state["headers"]["TÊN THƯỜNG DÙNG"]
+        updated_name = "NAME FROM A SAVE THAT FINISHED FIRST"
+
+        def load_staged_workbook(path, **options):
+            if options["read_only"]:
+                current = load_workbook(self.workbook_path)
+                current.active.cell(3, name_column).value = updated_name
+                current.save(self.workbook_path)
+                current.close()
+            return load_workbook(path, **options)
+
+        with mock.patch("quan_ly_ho_so.workbook.writer.load_workbook", side_effect=load_staged_workbook):
+            with self.assertRaises(app.StaleWorkbookError):
+                app.save_person(
+                    self.workbook_path, app.state["sheet"], {name_column: "STALE EDIT"}, signature, original_stt="1",
+                )
+
+        saved = load_workbook(self.workbook_path)
+        try:
+            self.assertEqual(saved.active.cell(3, name_column).value, updated_name)
+        finally:
+            saved.close()
+
     def test_inserted_word_values_are_bold_in_single_document_and_booklet(self):
         first, _ = build_document(self.workbook_path, app.state["sheet"], 3, TEMPLATE)
         second, _ = build_document(self.workbook_path, app.state["sheet"], 4, TEMPLATE)

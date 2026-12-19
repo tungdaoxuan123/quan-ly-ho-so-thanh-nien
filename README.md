@@ -2,20 +2,19 @@
 
 Ứng dụng chạy cục bộ để quản lý hồ sơ thanh niên từ tệp Excel. Excel là nguồn dữ liệu chính. Ứng dụng đồng bộ dữ liệu sang SQLite để tìm kiếm, lọc và phân trang mà không cần giữ toàn bộ hồ sơ trong RAM. Ứng dụng hỗ trợ thêm/sửa hồ sơ và tạo tệp Word cho từng người.
 
-## Chạy trên Mac
+## Chạy từ mã nguồn trên Windows
 
-Mở Terminal, chuyển tới thư mục dự án và chạy một lần:
+Mở PowerShell trong thư mục dự án. Cài Python cho Windows, rồi tạo môi trường ảo và cài thư viện.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Sau đó, nhấp đúp [Chạy Quản Lý Hồ Sơ.command](Chay%20Quan%20Ly%20Ho%20So.command), hoặc chạy:
+Nhấp đúp `Chay Quan Ly Ho So.bat` hoặc chạy lệnh sau.
 
-```bash
-.venv/bin/python run.py
+```powershell
+.\.venv\Scripts\python.exe run.py
 ```
 
 Trình duyệt sẽ mở tại `http://127.0.0.1:3000`.
@@ -36,15 +35,11 @@ Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
 
-Bản `.exe` Windows mặc định lắng nghe trên `0.0.0.0` để các máy trong cùng mạng truy cập qua HTTPS. Mở `QuanLyHoSoThanhNien.exe`, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, cho phép trên mạng nội bộ đang sử dụng. Khi chạy từ mã nguồn, có thể bật LAN bằng các cách sau:
-
-- **macOS:** nhấp đúp `Chay Quan Ly Ho So (LAN).command`.
-- **Windows:** nhấp đúp `Chay Quan Ly Ho So (LAN).bat`. Cửa sổ sẽ hiện địa chỉ dạng `https://192.168.x.x:3000`; nếu Windows hỏi về tường lửa, chọn *Private networks* → *Allow access*.
-- **Mac / dòng lệnh:** `QLHS_HOST=0.0.0.0 .venv/bin/python3 run.py`.
+Bản `.exe` Windows mặc định lắng nghe trên `0.0.0.0` để các máy trong cùng mạng truy cập qua HTTPS. Mở `QuanLyHoSoThanhNien.exe`, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Trong thư mục mã nguồn, nhấp đúp `Chay Quan Ly Ho So (LAN).bat` để bật chế độ LAN. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
 
 Nếu tài khoản quản trị vẫn dùng mật khẩu mặc định, ứng dụng sẽ hỏi đặt mật khẩu mới (ít nhất 8 ký tự) ngay trong cửa sổ dòng lệnh trước khi mở cho người khác. Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
-**Địa chỉ cố định:** cửa sổ ứng dụng hiện địa chỉ dạng `https://ten-may.local:3000` (tên máy, macOS xem ở *Cài đặt hệ thống* → *Chung* → *Chia sẻ* → *Tên máy chủ cục bộ*). Địa chỉ này không đổi khi tắt máy hay kết nối lại wifi, khác với địa chỉ IP `192.168.x.x`. Thiết bị nào không mở được tên `.local` (một số máy Android cũ) thì dùng địa chỉ IP hiện ngay bên dưới.
+**Địa chỉ theo tên máy** có dạng `https://ten-may.local:3000`. Thiết bị nào không phân giải được tên `.local` thì dùng địa chỉ IP hiện ngay bên dưới.
 
 **HTTPS trong LAN:** chế độ LAN chạy `https://` (Chrome trên điện thoại hay tự chuyển sang https và không mở được http). Lần chạy đầu ứng dụng tự tạo chứng chỉ trong thư mục `HTTPS/` (không đưa lên git; `ca-key.pem` và `key.pem` là khóa bí mật, không gửi cho ai). Lần đầu mỗi thiết bị sẽ báo *kết nối không riêng tư*: bấm *Nâng cao* → *Tiếp tục*. Muốn hết hẳn cảnh báo, cài chứng chỉ một lần trên từng thiết bị — tải tại `https://192.168.x.x:3000/chung-chi`:
 
@@ -55,14 +50,11 @@ Chứng chỉ này chỉ có hiệu lực cho địa chỉ mạng nội bộ, kh
 
 ### Máy Windows không có mạng (một nút bấm)
 
-Chuẩn bị trên một máy có mạng (Mac/Linux, trong thư mục mã nguồn): chạy `./build_windows_offline.sh`. Lệnh này tạo `dist/QuanLyHoSo-Windows.zip` (~40 MB) gồm Python cho Windows, đủ thư viện và ứng dụng — không chứa dữ liệu Excel hay tài khoản của máy đang chạy.
+Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có sẵn ứng dụng, thư viện và các mẫu. Máy nhận có thể chạy trực tiếp từ thư mục giải nén.
 
-Trên máy Windows 10/11 không có mạng:
-
-1. Chép `QuanLyHoSo-Windows.zip` sang (USB), bấm chuột phải → *Extract All*. Chép file Excel tổng vào máy.
-2. **Một lần duy nhất:** bấm chuột phải `Mo tuong lua Windows (Run as administrator).bat` → *Run as administrator*. Wifi không có internet thường bị Windows coi là mạng *Public* nên nếu bỏ bước này điện thoại sẽ không vào được.
-3. Bấm chuột phải `Chay Quan Ly Ho So (LAN).bat` → *Send to* → *Desktop (create shortcut)*. Từ giờ chỉ cần nhấp đúp biểu tượng này trên Desktop. Lần đầu cửa sổ sẽ hỏi đặt mật khẩu admin mới.
-4. Cửa sổ hiện địa chỉ dạng `https://192.168.x.x:3000` — điện thoại dùng địa chỉ IP này (không dùng tên `.local` trên Android). Đóng cửa sổ là tắt ứng dụng.
+1. Bấm chuột phải tệp ZIP → *Extract All*. Chép file Excel tổng vào máy.
+2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu ứng dụng hỏi đặt mật khẩu quản trị mới.
+3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `https://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chép `Mo tuong lua Windows (Run as administrator).bat` từ thư mục mã nguồn, bấm chuột phải và chọn *Run as administrator*.
 
 **Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người — chọn một trong hai:
 
@@ -82,7 +74,7 @@ Tên máy (`https://<tên-máy>.local:3000`, hiện trong cửa sổ ứng dụn
 
 ### Đưa ra Internet (một nút)
 
-Wifi công ty thường chặn các máy nói chuyện với nhau, hoặc người dùng ở ngoài mạng. Khi đó dùng `Chay Online.command` (macOS) hoặc `Chay Online.bat` (Windows). Cần cài `cloudflared` một lần (`brew install cloudflared` hoặc `winget install Cloudflare.cloudflared`).
+Wifi công ty thường chặn các máy nói chuyện với nhau, hoặc người dùng ở ngoài mạng. Khi đó dùng `Chay Online.bat` trong thư mục mã nguồn. Cài `cloudflared` một lần bằng `winget install Cloudflare.cloudflared`.
 
 File này sẽ: hỏi đặt mật khẩu admin mới nếu còn mật khẩu mặc định, bật ứng dụng (chỉ nghe ở `127.0.0.1`), rồi mở đường hầm Cloudflare và in địa chỉ `https://….trycloudflare.com` để gửi cho mọi người (khách tra cứu thêm `/tra-cuu`). Địa chỉ đổi mỗi lần bật; đóng cửa sổ là tắt truy cập từ ngoài. Máy phải đang mở.
 
@@ -94,14 +86,16 @@ Chỉ Quản trị viên được chọn hoặc tải lên tệp Excel để đ�
 
 Nếu đang truy cập từ máy khác hoặc hộp chọn tệp không mở, tại trang danh sách chọn **Hoặc đổi bằng cách tải lên bản sao Excel**, chọn tệp rồi bấm **Dùng bản sao đã tải lên**. Ứng dụng sẽ sử dụng bản sao trên máy chạy ứng dụng; các thay đổi trong ứng dụng được ghi vào bản sao này. Tệp cùng tên đã tải lên trước đó không bị ghi đè.
 
-## Chạy trên Windows
+## Đóng gói trên Windows
 
-1. Trên máy Windows dùng để tạo gói, nhấp đúp `build_windows.bat`.
-2. Sao chép toàn bộ thư mục dự án, gồm cả `dist\QuanLyHoSoThanhNien`, cho người dùng.
-3. Nhấp đúp `Chay Quan Ly Ho So.bat`.
-4. Chọn tệp Excel gốc trong ứng dụng.
+Chạy `.\build_windows.bat` trên máy Windows có Python và kết nối mạng. PyInstaller tạo ứng dụng và thư viện trong `dist\QuanLyHoSoThanhNien`. Sao lưu dữ liệu nếu trước đó đã chạy ứng dụng từ thư mục đích, vì PyInstaller thay thế thư mục này khi đóng gói lại.
 
-Tệp thực thi Windows phải được tạo trên Windows. Thư mục `dist\QuanLyHoSoThanhNien` chứa ứng dụng và các thư viện cần thiết.
+Để tạo bản ZIP offline, nén thư mục vừa dựng trước khi chạy EXE lần đầu. Từ thư mục mã nguồn, dùng PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m zipfile -c .\dist\QuanLyHoSo-Windows-Offline.zip .\dist\QuanLyHoSoThanhNien
+.\.venv\Scripts\python.exe tests\check_offline_package.py .\dist\QuanLyHoSo-Windows-Offline.zip
+```
 
 ## Cách sử dụng hằng ngày
 
@@ -113,7 +107,7 @@ Tệp thực thi Windows phải được tạo trên Windows. Thư mục `dist\Q
 
 Nếu một người khác đã lưu thay đổi trong Excel, bấm `Làm mới`. Ứng dụng cũng tự phát hiện tệp đã thay đổi và đồng bộ lại SQLite. Khi tệp thay đổi trong lúc đang sửa hồ sơ, ứng dụng sẽ yêu cầu mở lại hồ sơ để tránh ghi đè dữ liệu mới.
 
-Cơ sở dữ liệu SQLite `cache.sqlite3` và `settings.json` nằm ngay trong thư mục của ứng dụng (cạnh `run.py`); nếu thư mục đó không ghi được, ứng dụng dùng thư mục dữ liệu người dùng (`~/Library/Application Support/Quan_Ly_Ho_So_Thanh_Nien` trên Mac, `%LOCALAPPDATA%\Quan_Ly_Ho_So_Thanh_Nien` trên Windows). Danh sách hồ sơ trong đó chỉ là cache dựng lại từ Excel, nhưng **Diện, Khu phố và tài liệu liên quan chỉ được lưu ở đây, không có trong Excel** — hãy sao lưu `cache.sqlite3` cùng tệp Excel. Xóa `cache.sqlite3` sẽ mất các dữ liệu đó; phần danh sách hồ sơ vẫn được tạo lại từ Excel vào lần chạy tiếp theo.
+Cơ sở dữ liệu SQLite `cache.sqlite3` và `settings.json` nằm trong thư mục của ứng dụng, cạnh `run.py` hoặc `QuanLyHoSoThanhNien.exe`. Nếu thư mục đó không ghi được, ứng dụng thử `%LOCALAPPDATA%\Quan_Ly_Ho_So_Thanh_Nien`, rồi đến thư mục tạm. Hãy sao lưu `cache.sqlite3` cùng tệp Excel để giữ **Diện, Khu phố và thông tin tài liệu liên quan**. Ứng dụng có thể dựng lại danh sách hồ sơ từ Excel.
 
 ## Lưu ý về tệp Excel
 
@@ -125,10 +119,10 @@ Cơ sở dữ liệu SQLite `cache.sqlite3` và `settings.json` nằm ngay trong
 
 ## Dành cho lập trình viên
 
-Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout), chia theo chức năng: `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra trường biểu mẫu), `web/` (giao diện HTML), `word/` (tạo tệp Word), `app.py` (Flask app và route). `run.py` ở thư mục gốc chỉ thêm `src/` vào đường dẫn rồi khởi động ứng dụng — đây là tệp mà các launcher (`.command`/`.bat`) và `build_windows.bat` gọi tới.
+Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout), chia theo chức năng: `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra trường biểu mẫu), `web/` (giao diện HTML), `word/` (tạo tệp Word), `app.py` (Flask app và route). `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng. Các launcher Windows và `build_windows.bat` dùng điểm khởi chạy này.
 
 Chạy bộ kiểm thử:
 
-```bash
-.venv/bin/python -m unittest discover -s tests -t . -v
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
 ```

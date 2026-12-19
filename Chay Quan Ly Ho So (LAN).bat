@@ -13,15 +13,6 @@ echo Neu Windows hoi ve tuong lua, tick ca Private va Public networks roi bam Al
 echo (wifi khong co internet thuong la Public). Hoac chay "Mo tuong lua Windows (Run as administrator).bat".
 echo.
 
-rem Portable folder from build_windows_offline.sh: Python and libraries are bundled, nothing to install.
-if exist "%APP_DIR%python\python.exe" (
-  "%APP_DIR%python\python.exe" "%APP_DIR%run.py"
-  echo.
-  echo Ung dung da dung. Bam phim bat ky de dong cua so.
-  pause >nul
-  exit /b 0
-)
-
 if exist "%APP_DIR%dist\QuanLyHoSoThanhNien\QuanLyHoSoThanhNien.exe" (
   "%APP_DIR%dist\QuanLyHoSoThanhNien\QuanLyHoSoThanhNien.exe"
   exit /b 0
