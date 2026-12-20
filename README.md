@@ -39,8 +39,6 @@ Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chư
 
 Nếu tài khoản quản trị vẫn dùng mật khẩu mặc định, ứng dụng sẽ hỏi đặt mật khẩu mới (ít nhất 8 ký tự) ngay trong cửa sổ dòng lệnh trước khi mở cho người khác. Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
-**Địa chỉ theo tên máy** có dạng `http://ten-may.local:3000`. Thiết bị nào không phân giải được tên `.local` thì dùng địa chỉ IP hiện ngay bên dưới.
-
 ### Máy Windows không có mạng (một nút bấm)
 
 Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có sẵn ứng dụng, thư viện và các mẫu. Máy nhận có thể chạy trực tiếp từ thư mục giải nén.
@@ -53,8 +51,6 @@ Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có s�
 
 - **Qua script:** chạy `bash scripts/set_static_ip.sh` (với quyền quản trị). Máy giữ luôn IP đang có và hiện địa chỉ cho điện thoại. Muốn bỏ (ví dụ mang máy sang wifi khác): chạy `bash scripts/reset_dhcp_ip.sh`. Lưu ý: router không biết IP này đã có chủ, nên hiếm khi có thể cấp trùng cho thiết bị khác; nếu bị trùng, dùng cách dưới.
 - **Giữ IP trên router (chắc chắn nhất):** vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
-
-Tên máy (`http://<tên-máy>.local:3000`, hiện trong cửa sổ ứng dụng) không đổi khi IP đổi và dùng được trên iPhone, máy tính; Chrome trên Android thường không tìm được tên `.local`, nên điện thoại Android dùng địa chỉ IP.
 
 ### Điện thoại Android: Chrome không vào được (trình duyệt khác vào được)
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import getpass
 import logging
 import os
+from pathlib import Path
 import socket
 import sys
 import threading
@@ -37,6 +38,15 @@ from quan_ly_ho_so.services.throttle import (
     login_failures,
 )
 from quan_ly_ho_so.state import state
+from quan_ly_ho_so.utils.console_log import (
+    BOLD,
+    BRIGHT_GREEN,
+    BRIGHT_YELLOW,
+    RESET,
+    print_startup_banner,
+    setup_logging,
+    supports_color,
+)
 from quan_ly_ho_so.utils.text import fold
 from quan_ly_ho_so.workbook.cache import (
     database_record_count,
@@ -65,11 +75,6 @@ def lan_address():
         probe.close()
 
 
-def lan_hostname():
-    """This computer's mDNS name (name.local). Unlike the LAN address it stays the same after reconnecting to the Wi-Fi."""
-    return f"{socket.gethostname().split('.')[0]}.local"
-
-
 def ensure_admin_password():
     """Opened to the LAN or the internet, the admin must not keep the default password: ask for a new one here."""
     admin = get_user_by_username(DEFAULT_ADMIN_USERNAME)
@@ -80,19 +85,22 @@ def ensure_admin_password():
             "Tài khoản quản trị vẫn dùng mật khẩu mặc định nên chưa thể mở cho người khác. "
             "Hãy chạy lại trong cửa sổ dòng lệnh để đặt mật khẩu mới."
         )
-    print(f"Tài khoản quản trị '{DEFAULT_ADMIN_USERNAME}' đang dùng mật khẩu mặc định. Hãy đặt mật khẩu mới (ít nhất 8 ký tự).")
+    use_color = supports_color(sys.stdout)
+    warn = lambda msg: f"{BOLD}{BRIGHT_YELLOW}{msg}{RESET}" if use_color else msg
+    ok = lambda msg: f"{BOLD}{BRIGHT_GREEN}{msg}{RESET}" if use_color else msg
+    print(warn(f"Tài khoản quản trị '{DEFAULT_ADMIN_USERNAME}' đang dùng mật khẩu mặc định. Hãy đặt mật khẩu mới (ít nhất 8 ký tự)."))
     while True:
         new_password = getpass.getpass("Mật khẩu mới: ")
         if len(new_password) < 8:
-            print("Mật khẩu phải có ít nhất 8 ký tự.")
+            print(warn("Mật khẩu phải có ít nhất 8 ký tự."))
         elif new_password == DEFAULT_ADMIN_PASSWORD:
-            print("Không được dùng lại mật khẩu mặc định.")
+            print(warn("Không được dùng lại mật khẩu mặc định."))
         elif new_password != getpass.getpass("Nhập lại mật khẩu: "):
-            print("Hai lần nhập không khớp.")
+            print(warn("Hai lần nhập không khớp."))
         else:
             break
     update_user(admin["id"], password=new_password, must_change_password=False)
-    print("Đã đổi mật khẩu quản trị.")
+    print(ok("Đã đổi mật khẩu quản trị."))
 
 
 def main():
@@ -106,6 +114,7 @@ def main():
     host = os.environ.get("QLHS_HOST") or os.environ.get("FLASK_RUN_HOST") or default_host
     port = int(os.environ.get("FLASK_RUN_PORT", "3000"))
     debug = os.environ.get("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
+    setup_logging(level=logging.DEBUG if debug and not os.environ.get("QLHS_LOG_LEVEL") else None)
     open_browser = os.environ.get("OPEN_BROWSER", "1").lower() in ("1", "true", "yes")
     shared = host not in ("127.0.0.1", "localhost", "::1")
     if shared or online_mode():
@@ -113,9 +122,23 @@ def main():
     load_saved_workbook()
     address = None
     if shared and not online_mode():
-        address, hostname = lan_address(), lan_hostname()
-        logging.info("Máy khác trong mạng nội bộ vào bằng: http://%s:%d (cần tài khoản đăng nhập)", hostname, port)
-        logging.info("Địa chỉ trên không đổi khi bật lại wifi. Nếu thiết bị không mở được thì dùng: http://%s:%d", address, port)
+        address = lan_address()
+    mode = "ONLINE" if online_mode() else ("LAN" if shared else "LOCAL")
+    workbook_path = state.get("workbook")
+    workbook_name = Path(workbook_path).name if workbook_path else None
+    record_count = state.get("record_count") if workbook_name else None
+    print_startup_banner(
+        host=host,
+        port=port,
+        mode=mode,
+        engine="Flask Dev" if debug else "Waitress",
+        debug=debug,
+        lan_ip=address,
+        workbook_name=workbook_name,
+        record_count=record_count,
+    )
+    if shared and not online_mode():
+        logging.info("Máy khác trong mạng nội bộ cần tài khoản đăng nhập để truy cập.")
     if open_browser:
         if shared:
             browser_host = address if address and not address.startswith("<") else "127.0.0.1"

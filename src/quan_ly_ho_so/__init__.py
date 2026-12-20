@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 import sys
+import time
 from datetime import timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from flask import Flask, abort, jsonify, redirect, request, url_for
+from flask import Flask, abort, g, jsonify, redirect, request, url_for
 
 from quan_ly_ho_so.auth import (
     DEFAULT_SESSION_LIFETIME_DAYS,
@@ -17,7 +18,8 @@ from quan_ly_ho_so.auth import (
 )
 from quan_ly_ho_so.auth.decorators import _is_api_request
 from quan_ly_ho_so.blueprints import register_blueprints
-from quan_ly_ho_so.services.security import is_local_network, online_mode
+from quan_ly_ho_so.services.security import client_ip, is_local_network, online_mode
+from quan_ly_ho_so.utils.console_log import setup_logging
 
 
 def _package_asset_dir(name: str) -> Path:
@@ -39,7 +41,8 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
     app.secret_key = get_persistent_secret_key()
     app.permanent_session_lifetime = timedelta(days=DEFAULT_SESSION_LIFETIME_DAYS)
     app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging()
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
     if online_mode():
         # Published through an https tunnel: keep the session cookie off plain http.
@@ -47,6 +50,10 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
 
     if test_config is not None:
         app.config.update(test_config)
+
+    @app.before_request
+    def start_request_timer():
+        g._request_started_at = time.perf_counter()
 
     @app.before_request
     def guard_network():
@@ -104,6 +111,51 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
             if _is_api_request():
                 return jsonify({"error": "Forbidden", "message": "Yêu cầu đổi mật khẩu mới trước khi tiếp tục."}), 403
             return redirect(url_for("auth.force_change_password"))
+
+    @app.after_request
+    def log_http_request(response):
+        if app.config.get("TESTING"):
+            return response
+        started_at = getattr(g, "_request_started_at", None)
+        duration_ms = (time.perf_counter() - started_at) * 1000.0 if started_at is not None else 0.0
+        is_static = request.path.startswith("/static/") or request.path == "/favicon.ico"
+        status = response.status_code
+        if is_static and status < 400:
+            log_level = logging.DEBUG
+        elif status >= 500:
+            log_level = logging.ERROR
+        elif status >= 400:
+            log_level = logging.WARNING
+        else:
+            log_level = logging.INFO
+
+        http_logger = logging.getLogger("quan_ly_ho_so.http")
+        if http_logger.isEnabledFor(log_level):
+            try:
+                user = current_user()
+                username = user.get("username", "guest") if user else "guest"
+            except Exception:
+                username = "guest"
+            path = request.full_path.rstrip("?") if request.query_string else request.path
+            http_logger.log(
+                log_level,
+                "%s %s %s (%.0fms)",
+                request.method,
+                status,
+                path,
+                duration_ms,
+                extra={
+                    "http_log": {
+                        "method": request.method,
+                        "status": status,
+                        "duration_ms": duration_ms,
+                        "user": username,
+                        "ip": client_ip(),
+                        "path": path,
+                    }
+                },
+            )
+        return response
 
     @app.errorhandler(413)
     def request_too_large(error):
