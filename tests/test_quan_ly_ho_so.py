@@ -10,13 +10,13 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 
 import quan_ly_ho_so.app as app
-from quan_ly_ho_so.audit import get_audit_logs
+from quan_ly_ho_so.services.audit import get_audit_logs
 from quan_ly_ho_so.auth import set_auth_database_path
 from quan_ly_ho_so.word.export import build_document, combine_booklet, generate_document
 
 
 
-TEMPLATE = Path(__file__).resolve().parent.parent / "Mau_Ho_So_Thanh_Nien.docx"
+TEMPLATE = Path(__file__).resolve().parent.parent / "resources" / "Mau_Ho_So_Thanh_Nien.docx"
 
 
 def create_test_workbook(path):
@@ -117,13 +117,14 @@ class QuanLyHoSoTests(unittest.TestCase):
         self.assertEqual([record["stt"] for record in accented_matches], ["1"])
 
     def test_switch_workbook_by_upload_preserves_existing_file_and_settings(self):
+        from quan_ly_ho_so.blueprints import main as main_bp
         from quan_ly_ho_so.workbook import manager
 
         client = self.admin_client()
         upload_dir = Path(self.temp_dir.name) / "uploads"
         settings = Path(self.temp_dir.name) / "settings.json"
         settings.write_text(json.dumps({"flask_secret_key": "keep-this"}), encoding="utf-8")
-        with mock.patch.object(app, "UPLOAD_DIR", upload_dir), mock.patch.object(manager, "settings_path", return_value=settings):
+        with mock.patch.object(main_bp, "UPLOAD_DIR", upload_dir), mock.patch.object(manager, "settings_path", return_value=settings):
             page = client.get("/").get_data(as_text=True)
             self.assertIn("Hoặc đổi bằng cách tải lên bản sao Excel", page)
             csrf = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
@@ -211,7 +212,7 @@ class QuanLyHoSoTests(unittest.TestCase):
 
         from PIL import Image
 
-        from quan_ly_ho_so import attachments, documents
+        from quan_ly_ho_so.services import attachments, documents
 
         picture = io.BytesIO()
         Image.new("RGB", (40, 30), "red").save(picture, "PNG")
@@ -556,7 +557,7 @@ class QuanLyHoSoTests(unittest.TestCase):
         backups = list(self.workbook_path.parent.glob("records.backup-*.xlsx"))
         self.assertEqual(len(backups), 2)
         self.assertTrue(all(backup.read_bytes() == before for backup in backups))
-        self.assertEqual(app.state["workbook"], self.workbook_path)
+        self.assertEqual(app.state["workbook"], self.workbook_path.resolve())
         self.assertEqual(self.workbook_path.read_bytes(), before)
 
     def test_stale_form_is_rejected(self):

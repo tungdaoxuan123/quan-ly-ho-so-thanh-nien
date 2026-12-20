@@ -1,6 +1,3 @@
-"""Templates for Admin Pending Approval Review Queue."""
-
-APPROVALS_PAGE = r"""
 <!doctype html>
 <html lang="vi">
 <head>
@@ -112,12 +109,12 @@ APPROVALS_PAGE = r"""
       <p class="muted">Kiểm tra và phê duyệt các yêu cầu cập nhật thông tin hồ sơ được gửi từ trang tra cứu</p>
     </div>
     <div class="actions">
-      <a class="button secondary" href="{{ url_for('admin_audit_log') }}">Nhật ký hoạt động</a>
+      <a class="button secondary" href="{{ url_for('admin.admin_audit_log') }}">Nhật ký hoạt động</a>
       {% if current_user and current_user.is_admin %}
-      <a class="button secondary" href="{{ url_for('admin_dashboard') }}">Quản trị người dùng</a>
+      <a class="button secondary" href="{{ url_for('admin.admin_dashboard') }}">Quản trị người dùng</a>
       {% endif %}
-      <a class="button secondary" href="{{ url_for('index') }}">← Danh sách hồ sơ</a>
-      <a class="button secondary" href="{{ url_for('logout') }}">Đăng xuất</a>
+      <a class="button secondary" href="{{ url_for('main.index') }}">← Danh sách hồ sơ</a>
+      <a class="button secondary" href="{{ url_for('auth.logout') }}">Đăng xuất</a>
     </div>
   </header>
 
@@ -142,26 +139,26 @@ APPROVALS_PAGE = r"""
   <!-- Filter tabs and search -->
   <div class="filter-bar">
     <div class="tabs">
-      <a class="tab-item {{ 'active' if current_status == 'pending' else '' }}" href="{{ url_for('admin_approvals_queue', status='pending', q=current_query) }}">
+      <a class="tab-item {{ 'active' if current_status == 'pending' else '' }}" href="{{ url_for('admin.admin_approvals_queue', status='pending', q=current_query) }}">
         Đang chờ duyệt {% if pending_count %}<span class="tab-badge">{{ pending_count }}</span>{% endif %}
       </a>
-      <a class="tab-item {{ 'active' if current_status == 'approved' else '' }}" href="{{ url_for('admin_approvals_queue', status='approved', q=current_query) }}">
+      <a class="tab-item {{ 'active' if current_status == 'approved' else '' }}" href="{{ url_for('admin.admin_approvals_queue', status='approved', q=current_query) }}">
         Đã duyệt
       </a>
-      <a class="tab-item {{ 'active' if current_status == 'rejected' else '' }}" href="{{ url_for('admin_approvals_queue', status='rejected', q=current_query) }}">
+      <a class="tab-item {{ 'active' if current_status == 'rejected' else '' }}" href="{{ url_for('admin.admin_approvals_queue', status='rejected', q=current_query) }}">
         Đã từ chối
       </a>
-      <a class="tab-item {{ 'active' if current_status == 'all' else '' }}" href="{{ url_for('admin_approvals_queue', status='all', q=current_query) }}">
+      <a class="tab-item {{ 'active' if current_status == 'all' else '' }}" href="{{ url_for('admin.admin_approvals_queue', status='all', q=current_query) }}">
         Tất cả
       </a>
     </div>
 
-    <form method="get" action="{{ url_for('admin_approvals_queue') }}" class="search-box">
+    <form method="get" action="{{ url_for('admin.admin_approvals_queue') }}" class="search-box">
       <input type="hidden" name="status" value="{{ current_status }}">
       <input type="text" name="q" value="{{ current_query }}" placeholder="Tìm theo CCCD, Họ tên, STT...">
       <button type="submit">Tìm</button>
       {% if current_query %}
-      <a class="button secondary" href="{{ url_for('admin_approvals_queue', status=current_status) }}">Xóa lọc</a>
+      <a class="button secondary" href="{{ url_for('admin.admin_approvals_queue', status=current_status) }}">Xóa lọc</a>
       {% endif %}
     </form>
   </div>
@@ -221,7 +218,7 @@ APPROVALS_PAGE = r"""
 
       {% if req.status == 'pending' %}
       <!-- Review actions form -->
-      <form action="{{ url_for('admin_review_request', request_id=req.id) }}" method="post" class="review-form">
+      <form action="{{ url_for('admin.admin_review_request', request_id=req.id) }}" method="post" class="review-form">
         <input type="hidden" name="csrf_token" value="{{ csrf }}">
         <input type="hidden" name="return_status" value="{{ current_status }}">
         <input type="hidden" name="return_q" value="{{ current_query }}">
@@ -254,7 +251,7 @@ APPROVALS_PAGE = r"""
     {% if total_pages > 1 %}
     <nav class="pagination">
       {% for p in range(1, total_pages + 1) %}
-      <a class="button secondary {{ 'active' if p == current_page else '' }}" href="{{ url_for('admin_approvals_queue', status=current_status, q=current_query, page=p) }}">{{ p }}</a>
+      <a class="button secondary {{ 'active' if p == current_page else '' }}" href="{{ url_for('admin.admin_approvals_queue', status=current_status, q=current_query, page=p) }}">{{ p }}</a>
       {% endfor %}
       <span class="page-info">Trang {{ current_page }} / {{ total_pages }} (Tổng {{ total_filtered }} yêu cầu)</span>
     </nav>
@@ -275,5 +272,3 @@ APPROVALS_PAGE = r"""
   {% endif %}
 </body>
 </html>
-"""
-

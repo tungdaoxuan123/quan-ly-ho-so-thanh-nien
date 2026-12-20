@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} · Quản lý hồ sơ thanh niên</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <style>
+  :root { background: #dde3ec; } body { background: #dde3ec; max-width: 1500px; margin: 0 auto; padding: 0 24px 24px; }
+  .toolbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 0 -24px 20px; padding: 12px 24px; background: #fff; border-bottom: 1px solid var(--border); box-shadow: 0 2px 10px rgba(20,32,56,.08); }
+  .toolbar h1 { font-size: 18px; margin: 0 0 2px; } .muted { color: var(--muted); font-size: 13px; } .toolbar p { margin: 0; }
+  .notice.success { background: var(--ok-bg); color: var(--ok); } .notice { max-width: 1500px; }
+
+  .sheet { background: #fff; margin: 0 auto 24px; padding: 44px 56px; box-shadow: 0 6px 28px rgba(23,32,51,0.18); font-family: "Times New Roman", Georgia, "Noto Serif", serif; font-size: 14.5px; line-height: 1.55; color: #111; }
+  .center { text-align: center; } .bold { font-weight: 700; } .upper { text-transform: uppercase; }
+  .doc-meta { text-align: right; font-size: 12px; color: #555; margin: -10px 0 6px; white-space: pre-line; }
+  .doc-title { font-size: 21px; letter-spacing: 1px; margin: 10px 0 20px; }
+  .underline { text-decoration: underline; }
+  .columns { display: flex; gap: 40px; align-items: flex-start; margin-top: 6px; }
+  .col { flex: 1; min-width: 0; }
+  h3.section { font-weight: 700; margin: 18px 0 8px; font-size: 14.5px; }
+  h3.section:first-child { margin-top: 0; }
+  p.line { margin: 5px 0; display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 3px; align-items: baseline; }
+  p.note { font-style: italic; font-size: 13px; color: #333; margin: 6px 0; }
+  .f { border: 0; border-bottom: 1px solid #24344a; background: transparent; font: inherit; padding: 0 2px; min-width: 110px; cursor: text; }
+  .f { width: auto; border-radius: 0; box-shadow: none; } .f:focus { outline: none; background: #eef4fb; box-shadow: none; }
+  .f:disabled { border-bottom-style: dashed; color: #a33; font-style: italic; background: transparent; }
+  .manual { border-bottom: 1px solid #24344a; display: inline-block; min-width: 90px; }
+  .sub { margin-left: 14px; }
+  .signature-row { display: flex; justify-content: flex-end; margin-top: 26px; }
+  .signature-box { text-align: center; min-width: 230px; }
+  .signature-gap { height: 64px; }
+  details.page2 { margin-top: 18px; border-top: 1px dashed #bcc4d1; padding-top: 12px; }
+  details.page2 summary { cursor: pointer; color: #1e5b91; font-weight: 700; }
+  .page2-body p { margin: 6px 0; }
+
+  .extra-card, .section-card { max-width: 1500px; margin: 0 auto 20px; background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .extra-card summary, .section-card summary { cursor: pointer; display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; color: #12213d; font-weight: 700; background: #f7f9fc; }
+  .field-count { color: var(--muted); font-size: 13px; font-weight: 500; }
+  .section-body { padding: 18px; font-family: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+  .grid label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 14px; }
+  .grid textarea { min-height: 76px; resize: vertical; } .wide { grid-column: 1 / -1; }
+
+  @media (max-width: 900px) { .columns { flex-direction: column; } .sheet { padding: 24px 18px; } .signature-row { justify-content: center; } }
+</style></head><body>
+  <div class="toolbar">
+    <div><h1>{{ title }}</h1><p class="muted">Tệp Excel: {{ workbook_name }} · Trang tính: {{ sheet_name }} · STT: {{ stt_value }}</p></div>
+    <div class="actions">{% if not read_only %}<button type="submit" form="preview-form">Lưu vào Excel</button>{% endif %}<a class="button secondary" href="{{ form_url }}">Xem dạng danh sách</a><a class="button secondary" href="{{ url_for('main.index') }}">Quay lại danh sách</a></div>
+  </div>
+  {% if message %}<p class="notice success">{{ message }}</p>{% endif %}
+  {% if errors %}<div class="notice"><strong>Chưa thể lưu hồ sơ:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+
+  {% macro f(field, cls="") %}{% if field.name %}<input class="f {{ cls }}" type="text" name="{{ field.name }}" value="{{ field.value }}" form="preview-form" {% if read_only %}readonly{% endif %}>{% else %}<input class="f" type="text" value="" disabled title="Cột này chưa có trong tệp Excel">{% endif %}{% endmacro %}
+
+  <form id="preview-form" action="{{ url_for('records.save_person_route') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="original_stt" value="{{ original_stt }}"><input type="hidden" name="signature" value="{{ signature }}"><input type="hidden" name="view" value="preview"></form>
+
+  <div class="sheet">
+    <p class="center bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+    <p class="center bold underline">Độc lập - Tự do - Hạnh phúc</p>
+    <p class="doc-meta">Biểu số 09/GNN-2025{{ "\n" }}Khổ biểu 29,7 x 42 cm</p>
+    <p class="center bold doc-title">LÝ LỊCH<br>NGHĨA VỤ QUÂN SỰ</p>
+
+    <div class="columns">
+      <div class="col">
+        <h3 class="section">I. SƠ YẾU LÝ LỊCH</h3>
+        <p class="line">Họ, chữ đệm và tên khai sinh (viết chữ in hoa): {{ f(doc.birth_name, "upper") }}</p>
+        <p class="line">Họ, chữ đệm và tên thường dùng: {{ f(doc.common_name) }}</p>
+        <p class="line">Sinh ngày: {{ f(doc.birth_day) }} tháng: {{ f(doc.birth_month) }} năm: {{ f(doc.birth_year) }} &nbsp; Giới tính (nam, nữ): <span class="manual"></span></p>
+        <p class="line">Số thẻ căn cước/CCCD: {{ f(doc.citizen_id) }}</p>
+        <p class="line">Nơi đăng ký khai sinh: {{ f(doc.birthplace) }}</p>
+        <p class="line">Quê quán: {{ f(doc.hometown) }}</p>
+        <p class="line">Dân tộc: {{ f(doc.ethnicity) }} &nbsp; Tôn giáo: {{ f(doc.religion) }} &nbsp; Quốc tịch: Việt Nam</p>
+        <p class="line">Nơi thường trú của gia đình: {{ f(doc.permanent_address) }}</p>
+        <p class="line">Nơi ở hiện tại của bản thân: {{ f(doc.current_address) }}</p>
+        <p class="line">Thành phần gia đình: {{ f(doc.family_background) }} &nbsp; Bản thân: {{ f(doc.personal_status) }}</p>
+        <p class="line">Trình độ giáo dục phổ thông: {{ f(doc.education) }}</p>
+        <p class="line">Trình độ đào tạo: {{ f(doc.specialization) }} &nbsp; Ngoại ngữ: <span class="manual"></span></p>
+        <p class="line">Chuyên ngành đào tạo: {{ f(doc.training_major) }}</p>
+        <p class="line">Ngày vào Đảng CSVN: <span class="manual"></span> &nbsp; Chính thức: <span class="manual"></span></p>
+        <p class="line">Ngày vào Đoàn TNCS Hồ Chí Minh: <span class="manual"></span></p>
+        <p class="line">Khen thưởng: <span class="manual"></span> &nbsp; Kỷ luật: <span class="manual"></span></p>
+        <p class="line">Nghề nghiệp: {{ f(doc.occupation) }} &nbsp; Lương: <span class="manual"></span> &nbsp; Ngạch: <span class="manual"></span> &nbsp; Bậc: <span class="manual"></span></p>
+        <p class="line">Nơi làm việc, (học tập): {{ f(doc.workplace) }}</p>
+        <p class="line">Đã đi nước ngoài (tên nước, thời gian, lý do): <span class="manual" style="min-width:260px;"></span></p>
+        <p class="line">Họ tên cha: {{ f(doc.father_name) }} &nbsp; (sống, chết): {{ f(doc.father_life_status) }}</p>
+        <p class="line">Sinh ngày: {{ f(doc.father_birth_day) }} tháng {{ f(doc.father_birth_month) }} năm {{ f(doc.father_birth_year) }} &nbsp; Nghề nghiệp: {{ f(doc.father_occupation) }}</p>
+        <p class="line">Họ tên mẹ: {{ f(doc.mother_name) }} &nbsp; (sống, chết): {{ f(doc.mother_life_status) }}</p>
+        <p class="line">Sinh ngày: {{ f(doc.mother_birth_day) }} tháng {{ f(doc.mother_birth_month) }} năm {{ f(doc.mother_birth_year) }} &nbsp; Nghề nghiệp: {{ f(doc.mother_occupation) }}</p>
+        <p class="line">Họ tên vợ (chồng): {{ f(doc.spouse_name) }} &nbsp; Sinh ngày: <span class="manual"></span> tháng: <span class="manual"></span> năm: {{ f(doc.spouse_year) }}</p>
+        <p class="line">Nghề nghiệp: {{ f(doc.spouse_occupation) }} &nbsp; Bản thân đã có: {{ f(doc.spouse_children) }} con</p>
+        <p class="line">Cha mẹ có {{ f(doc.sibling_count) }} người con, {{ f(doc.brother_count) }} trai, {{ f(doc.sister_count) }} gái; bản thân là con thứ: {{ f(doc.birth_order) }}</p>
+
+        <div class="signature-row"><div class="signature-box"><p class="bold">NGƯỜI KHAI</p><p class="muted">(Ký ghi rõ họ tên)</p><div class="signature-gap"></div>{{ f(doc.common_name) }}</div></div>
+      </div>
+
+      <div class="col">
+        <h3 class="section">II. TÌNH HÌNH KINH TẾ, CHÍNH TRỊ CỦA GIA ĐÌNH</h3>
+        <p class="note">(Của cha đẻ, mẹ đẻ hoặc người trực tiếp nuôi dưỡng của bản thân và của vợ hoặc chồng; anh chị em ruột; con đẻ, con nuôi theo quy định của pháp luật; nghề nghiệp, tình hình kinh tế, chính trị của từng người qua các thời kỳ).</p>
+        <p class="line">1. Họ tên cha: {{ f(doc.father_name) }} &nbsp; Sinh năm: {{ f(doc.father_birth_year) }}</p>
+        <p class="line sub">- Nghề nghiệp: {{ f(doc.father_occupation) }}</p>
+        <p class="line sub">- Trước 30/4/1975: {{ f(doc.father_before_1975) }}</p>
+        <p class="line sub">- Sau 30/4/1975: {{ f(doc.father_after_1975) }}</p>
+        <p class="line sub">- Hiện nay: {{ f(doc.father_current) }}</p>
+        <p class="line sub">Tình hình kinh tế: Ổn định</p>
+        <p class="note sub">Thái độ chính trị: Luôn chấp hành tốt đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước, quy định của địa phương nơi cư trú</p>
+        <p class="line">2. Họ tên mẹ: {{ f(doc.mother_name) }} &nbsp; Sinh năm: {{ f(doc.mother_birth_year) }}</p>
+        <p class="line sub">- Nghề nghiệp: {{ f(doc.mother_occupation) }}</p>
+        <p class="line sub">- Trước 30/4/1975: {{ f(doc.mother_before_1975) }}</p>
+        <p class="line sub">- Sau 30/4/1975: {{ f(doc.mother_after_1975) }}</p>
+        <p class="line sub">- Hiện nay: {{ f(doc.mother_current) }}</p>
+        <p class="line sub">Tình hình kinh tế: Ổn định</p>
+        <p class="note sub">Thái độ chính trị: Luôn chấp hành tốt đường lối, chủ trương của Đảng, chính sách, pháp luật của Nhà nước, quy định của địa phương nơi cư trú</p>
+        <h3 class="section" style="margin-top:14px;">3. Anh/Chị em ruột</h3>
+        {% for sibling in siblings %}<p class="line sub">- Anh/chị/em {{ loop.index }}: {{ f(sibling) }}</p>{% endfor %}
+
+        <h3 class="section">III. TÌNH HÌNH KINH TẾ, CHÍNH TRỊ, QUÁ TRÌNH CÔNG TÁC CỦA BẢN THÂN</h3>
+        <p class="line">1. Quá trình công tác của bản thân</p>
+        <p class="line sub">Cấp 1: {{ f(doc.education_level_1) }}</p>
+        <p class="line sub">Cấp 2: {{ f(doc.education_level_2) }}</p>
+        <p class="line sub">Cấp 3: {{ f(doc.education_level_3) }}</p>
+        <p class="line sub">Hiện nay: {{ f(doc.current_history) }}</p>
+        <p class="line">2. Thái độ chính trị</p>
+        <p class="note sub">Bản thân luôn chấp hành tốt mọi đường lối chủ trương của Đảng, chính sách và pháp luật của Nhà nước, quy định của địa phương nơi cư trú</p>
+      </div>
+    </div>
+
+    <details class="page2">
+      <summary>Xem trang 2 — Nhận xét và kết luận (điền tay sau khi in, không chỉnh sửa ở đây)</summary>
+      <div class="page2-body">
+        <h3 class="section">IV. NHẬN XÉT VÀ KẾT LUẬN CỦA CÔNG AN PHƯỜNG</h3>
+        <p>Kết luận tiêu chuẩn chính trị theo Điều 4, Thông tư 105/20216/TTLT-BQP-BCA: đủ điều kiện giao quân.</p>
+        <h3 class="section">V. KẾT LUẬN CỦA BAN CHỈ HUY QUÂN SỰ PHƯỜNG</h3>
+        <h3 class="section">VI. KẾT LUẬN CỦA HỘI ĐỒNG NVQS PHƯỜNG TRƯỚC KHI CÔNG DÂN NHẬP NGŨ</h3>
+      </div>
+    </details>
+  </div>
+
+  <details class="extra-card" {% if extra_fields %}open{% endif %}>
+    <summary><span>Trường bổ sung (không hiển thị trong biểu mẫu in)</span><span class="field-count">{{ extra_fields|length }} trường</span></summary>
+    <div class="section-body"><div class="grid">{% for field in extra_fields %}<label class="{{ 'wide' if field.input_type == 'textarea' else '' }}"><span>{{ field.label }}{% if field.required %} <span class="required">*</span>{% endif %}</span>{% if field.input_type == 'textarea' %}<textarea name="{{ field.name }}" form="preview-form" {% if read_only %}readonly{% endif %}>{{ values.get(field.name, '') }}</textarea>{% else %}<input type="{{ field.input_type }}" name="{{ field.name }}"{% if field.header == 'Căn cước' %} maxlength="12" inputmode="numeric"{% endif %} form="preview-form" value="{{ values.get(field.name, '') }}" {% if read_only %}readonly{% endif %}>{% endif %}</label>{% endfor %}</div></div>
+  </details>
+
+  <script>
+    (function () {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const resize = (input) => {
+        if (!input.classList.contains('f')) return;
+        const raw = input.value || input.placeholder || '';
+        const text = input.classList.contains('upper') ? raw.toUpperCase() : raw;
+        const style = getComputedStyle(input);
+        ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const width = ctx.measureText(text).width;
+        input.style.width = Math.max(width + 16, 110) + 'px';
+      };
+      document.querySelectorAll('input.f[name], .grid input[name], .grid textarea[name]').forEach((el) => {
+        resize(el);
+        el.addEventListener('input', () => {
+          resize(el);
+          document.querySelectorAll(`[name="${CSS.escape(el.name)}"]`).forEach((mirror) => {
+            if (mirror !== el) { mirror.value = el.value; resize(mirror); }
+          });
+        });
+      });
+    })();
+  </script>
+</body></html>

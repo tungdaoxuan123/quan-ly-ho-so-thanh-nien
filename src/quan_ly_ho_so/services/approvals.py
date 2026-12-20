@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from quan_ly_ho_so.audit import _audit_database_path, comparable_field_value, compute_changes, log_action
+from quan_ly_ho_so.services.audit import _audit_database_path, comparable_field_value, compute_changes, log_action
 from quan_ly_ho_so.forms.fields import (
     coerce_cell_value,
     field_definitions,

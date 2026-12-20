@@ -30,7 +30,7 @@ def main():
             bundle.extractall(root)
         checks.append("ZIP integrity; no database, uploads or private keys")
         folder = root / "QuanLyHoSoThanhNien"
-        for name in ("QuanLyHoSoThanhNien.exe", "template", "Mau_Ho_So_Thanh_Nien.docx", "Mau_Danh_Sach_Thanh_Nien.xlsx"):
+        for name in ("QuanLyHoSoThanhNien.exe", "resources/template", "resources/Mau_Ho_So_Thanh_Nien.docx", "resources/Mau_Danh_Sach_Thanh_Nien.xlsx"):
             assert (folder / name).exists(), name
         fixture = root / "records.xlsx"
         create_test_workbook(fixture)

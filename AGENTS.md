@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-`run.py` starts the Flask app in `src/quan_ly_ho_so/`. Add routes in `app.py`, Excel import, export, and SQLite cache logic in `workbook/`, form definitions in `forms/`, and Word generation in `word/`. Authentication lives in `auth/` and UI templates live in `web/`. Find the blank Excel and Word templates under `Mau_*` at the root and the Diện export templates under `template/`. Tests live in `tests/`.
+`run.py` starts the Flask app built by `create_app()` in `src/quan_ly_ho_so/__init__.py`. Add routes as Blueprints in `blueprints/`, domain services (`approvals`, `attachments`, `audit`, `documents`, `security`, `throttle`, `tls`) in `services/`, Excel import, export, and SQLite cache logic in `workbook/`, form definitions in `forms/`, and Word generation in `word/`. Authentication lives in `auth/`, Jinja2 HTML templates live in `templates/`, and CSS/static assets live in `static/`. Find the blank Excel/Word templates and Diện export templates under `resources/` and launcher/build shell scripts under `scripts/`. Tests live in `tests/`.
 
 ## Build, Test, and Development Commands
 
@@ -11,7 +11,7 @@ Run these from PowerShell at the repository root. Create a virtual environment w
 - `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` installs app dependencies.
 - `.\.venv\Scripts\python.exe run.py` launches the local app at `http://127.0.0.1:3000` by default.
 - `.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v` runs the automated suite.
-- `.\build_windows.bat` builds the PyInstaller executable under `dist\QuanLyHoSoThanhNien` on Windows.
+- `bash scripts/build_windows.sh` builds the PyInstaller executable under `dist/QuanLyHoSoThanhNien`.
 - Follow `README.md` to archive the fresh EXE build and verify the Windows offline ZIP.
 
 ## Coding Style and Naming

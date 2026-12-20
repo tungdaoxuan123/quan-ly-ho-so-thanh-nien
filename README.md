@@ -11,7 +11,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Nhấp đúp `Chay Quan Ly Ho So.bat` hoặc chạy lệnh sau.
+Chạy `bash scripts/run.sh` hoặc chạy lệnh sau:
 
 ```powershell
 .\.venv\Scripts\python.exe run.py
@@ -35,7 +35,7 @@ Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
 
-Bản `.exe` Windows mặc định lắng nghe trên `0.0.0.0` để các máy trong cùng mạng truy cập qua HTTPS. Mở `QuanLyHoSoThanhNien.exe`, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Trong thư mục mã nguồn, nhấp đúp `Chay Quan Ly Ho So (LAN).bat` để bật chế độ LAN. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
+Bản `.exe` Windows mặc định lắng nghe trên `0.0.0.0` để các máy trong cùng mạng truy cập qua HTTPS. Mở `QuanLyHoSoThanhNien.exe`, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Trong thư mục mã nguồn, chạy `bash scripts/run_lan.sh` để bật chế độ LAN. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
 
 Nếu tài khoản quản trị vẫn dùng mật khẩu mặc định, ứng dụng sẽ hỏi đặt mật khẩu mới (ít nhất 8 ký tự) ngay trong cửa sổ dòng lệnh trước khi mở cho người khác. Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
@@ -54,11 +54,11 @@ Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có s�
 
 1. Bấm chuột phải tệp ZIP → *Extract All*. Chép file Excel tổng vào máy.
 2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu ứng dụng hỏi đặt mật khẩu quản trị mới.
-3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `https://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chép `Mo tuong lua Windows (Run as administrator).bat` từ thư mục mã nguồn, bấm chuột phải và chọn *Run as administrator*.
+3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `https://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chạy `bash scripts/open_firewall.sh` với quyền quản trị.
 
 **Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người — chọn một trong hai:
 
-- **Một nút trên Windows:** nhấp đúp `Dat IP co dinh.bat` (bấm *Yes* khi Windows hỏi quyền). Máy giữ luôn IP đang có và hiện địa chỉ cho điện thoại. Muốn bỏ (ví dụ mang máy sang wifi khác): `Tra lai IP tu dong.bat`. Lưu ý: router không biết IP này đã có chủ, nên hiếm khi có thể cấp trùng cho thiết bị khác; nếu bị trùng, dùng cách dưới.
+- **Qua script:** chạy `bash scripts/set_static_ip.sh` (với quyền quản trị). Máy giữ luôn IP đang có và hiện địa chỉ cho điện thoại. Muốn bỏ (ví dụ mang máy sang wifi khác): chạy `bash scripts/reset_dhcp_ip.sh`. Lưu ý: router không biết IP này đã có chủ, nên hiếm khi có thể cấp trùng cho thiết bị khác; nếu bị trùng, dùng cách dưới.
 - **Giữ IP trên router (chắc chắn nhất):** vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
 
 Tên máy (`https://<tên-máy>.local:3000`, hiện trong cửa sổ ứng dụng) không đổi khi IP đổi và dùng được trên iPhone, máy tính; Chrome trên Android thường không tìm được tên `.local`, nên điện thoại Android dùng địa chỉ IP.
@@ -74,7 +74,7 @@ Tên máy (`https://<tên-máy>.local:3000`, hiện trong cửa sổ ứng dụn
 
 ### Đưa ra Internet (một nút)
 
-Wifi công ty thường chặn các máy nói chuyện với nhau, hoặc người dùng ở ngoài mạng. Khi đó dùng `Chay Online.bat` trong thư mục mã nguồn. Cài `cloudflared` một lần bằng `winget install Cloudflare.cloudflared`.
+Wifi công ty thường chặn các máy nói chuyện với nhau, hoặc người dùng ở ngoài mạng. Khi đó chạy `bash scripts/run_online.sh` trong thư mục mã nguồn. Cài `cloudflared` một lần bằng `winget install Cloudflare.cloudflared`.
 
 File này sẽ: hỏi đặt mật khẩu admin mới nếu còn mật khẩu mặc định, bật ứng dụng (chỉ nghe ở `127.0.0.1`), rồi mở đường hầm Cloudflare và in địa chỉ `https://….trycloudflare.com` để gửi cho mọi người (khách tra cứu thêm `/tra-cuu`). Địa chỉ đổi mỗi lần bật; đóng cửa sổ là tắt truy cập từ ngoài. Máy phải đang mở.
 
@@ -88,7 +88,7 @@ Nếu đang truy cập từ máy khác hoặc hộp chọn tệp không mở, t�
 
 ## Đóng gói trên Windows
 
-Chạy `.\build_windows.bat` trên máy Windows có Python và kết nối mạng. PyInstaller tạo ứng dụng và thư viện trong `dist\QuanLyHoSoThanhNien`. Sao lưu dữ liệu nếu trước đó đã chạy ứng dụng từ thư mục đích, vì PyInstaller thay thế thư mục này khi đóng gói lại.
+Chạy `bash scripts/build_windows.sh` trên máy Windows có Python và kết nối mạng. PyInstaller tạo ứng dụng và thư viện trong `dist\QuanLyHoSoThanhNien`. Sao lưu dữ liệu nếu trước đó đã chạy ứng dụng từ thư mục đích, vì PyInstaller thay thế thư mục này khi đóng gói lại.
 
 Để tạo bản ZIP offline, nén thư mục vừa dựng trước khi chạy EXE lần đầu. Từ thư mục mã nguồn, dùng PowerShell.
 
@@ -119,7 +119,7 @@ Cơ sở dữ liệu SQLite `cache.sqlite3` và `settings.json` nằm trong thư
 
 ## Dành cho lập trình viên
 
-Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout), chia theo chức năng: `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra trường biểu mẫu), `web/` (giao diện HTML), `word/` (tạo tệp Word), `app.py` (Flask app và route). `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng. Các launcher Windows và `build_windows.bat` dùng điểm khởi chạy này.
+Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout theo chuẩn Flask): `__init__.py` (application factory `create_app()`), `app.py` (điểm khởi chạy CLI), `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `blueprints/` (các Flask Blueprint: `main`, `auth`, `admin`, `records`, `exports`, `guest`), `services/` (nghiệp vụ `approvals`, `attachments`, `audit`, `documents`, `security`, `throttle`, `tls`), `auth/` (xác thực & phân quyền), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra biểu mẫu), `word/` (tạo tệp Word), `templates/` (Jinja2 HTML), và `static/` (CSS). Các tệp mẫu Office nằm trong `resources/` và các script khởi chạy/đóng gói nằm trong `scripts/`. `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng.
 
 Chạy bộ kiểm thử:
 

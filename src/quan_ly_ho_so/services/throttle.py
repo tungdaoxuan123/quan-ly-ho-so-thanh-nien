@@ -30,3 +30,10 @@ class Throttle:
     def clear(self, key):
         with self._lock:
             self._hits.pop(key, None)
+
+
+# Guards against guessing passwords and mass-scraping or spamming the public guest pages.
+login_failures = Throttle(limit=5, window_seconds=15 * 60)
+guest_lookups = Throttle(limit=30, window_seconds=10 * 60)
+guest_saves = Throttle(limit=5, window_seconds=60 * 60)
+TOO_MANY_ATTEMPTS = "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút."

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }} · Quản lý hồ sơ thanh niên</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <style>
+  .container { max-width: 1080px; }
+  form.record { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); margin-top: 16px; }
+  .section-card { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 14px; overflow: hidden; background: #fff; }
+  .section-card > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; color: #12213d; font-weight: 700; background: #f7f9fc; }
+  .section-card > summary::-webkit-details-marker { display: none; }
+  .section-card > summary > span:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary); transform: rotate(-45deg); transition: transform .15s; }
+  .section-card[open] > summary > span:first-child::before { transform: rotate(45deg) translate(-2px, -2px); }
+  .section-card[open] > summary { border-bottom: 1px solid var(--border); background: var(--primary-soft); }
+  .field-count { color: var(--muted); font-size: 13px; font-weight: 500; } .section-body { padding: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; } textarea { min-height: 84px; resize: vertical; } .wide { grid-column: 1 / -1; }
+  .form-actions { position: sticky; bottom: 0; display: flex; gap: 10px; flex-wrap: wrap; margin: 20px -20px -20px; padding: 14px 20px; background: rgba(255,255,255,.96); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; backdrop-filter: blur(4px); }
+  .status-card { border: 1px solid #cddcec; background: #f2f7fc; border-radius: 9px; padding: 14px 16px; margin-bottom: 14px; } .status-card label { max-width: 520px; } .status-card .hint { color: #4b5875; font-size: 13px; font-weight: 500; margin: 6px 0 0; }
+  .upload-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; } .upload-row input[type=file] { flex: 1; min-width: 240px; }
+  .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+  .doc-item { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .doc-item a:has(> img) { display: block; } .doc-item img.doc-thumb { cursor: pointer; }
+  .doc-item img { width: 100%; height: 190px; object-fit: cover; object-position: top; cursor: zoom-in; display: block; background: #eef2f7; }
+  .doc-meta { padding: 8px 10px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .doc-meta a { color: var(--primary); font-size: 12px; white-space: nowrap; }
+  .doc-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-meta button { padding: 4px 9px; font-size: 12px; background: #fff; color: #a3323b; border: 1px solid #e3c2c5; border-radius: 6px; }
+  .doc-empty { color: var(--muted); margin: 0; }
+  .viewer { position: fixed; inset: 0; z-index: 50; background: rgba(9,17,32,.88); border: 0; padding: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+  .viewer::backdrop { background: rgba(9,17,32,.88); }
+  .viewer-body { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; border-radius: 4px; }
+  .viewer-close { position: absolute; top: 16px; right: 20px; background: #fff; color: #12213d; border: 0; border-radius: 7px; padding: 8px 14px; cursor: pointer; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+</style></head><body>
+<header class="topbar"><div class="topbar-inner"><span class="brand-mark">HS</span><div><div class="topbar-title" style="color:#fff;font-weight:700;font-size:17px">Quản lý hồ sơ thanh niên</div><div class="topbar-sub">Tra cứu, cập nhật hồ sơ và tạo tệp Word từ Excel</div></div></div></header>
+<main class="container">
+<h1>{{ title }}</h1><p class="muted">Tệp Excel: {{ workbook_name }} · Trang tính: {{ sheet_name }}</p><p class="muted"><span class="required">*</span> Trường bắt buộc</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, flashed in messages %}<p class="notice {{ 'error' if category == 'error' else '' }}">{{ flashed }}</p>{% endfor %}{% endwith %}
+{% if message %}<p class="notice">{{ message }}</p>{% endif %}{% if errors %}<div class="notice error"><strong>Chưa thể lưu hồ sơ:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<form class="record" action="{{ url_for('records.save_person_route') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="original_stt" value="{{ original_stt }}"><input type="hidden" name="signature" value="{{ signature }}"><input type="hidden" name="view" value="form">
+  <div class="status-card"><label>Diện (nghĩa vụ quân sự)<select name="nvqs_type" {% if read_only %}disabled{% endif %}><option value="">&lt;chưa có&gt;</option>{% for code, text in nvqs_options %}<option value="{{ code }}" {% if nvqs_type == code %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label><p class="hint">Diện được lưu cùng hồ sơ trong cơ sở dữ liệu của ứng dụng.</p></div>
+  {% for section in sections %}<details class="section-card" {% if section.name in open_sections %}open{% endif %}><summary><span>{{ section.name }}</span><span class="field-count">{{ section.fields|length }} trường</span></summary><div class="section-body"><div class="grid">{% for field in section.fields %}<label class="{{ 'wide' if field.input_type == 'textarea' else '' }}"><span>{{ field.label }}{% if field.required %} <span class="required">*</span>{% endif %}</span>{% if field.input_type == 'textarea' %}<textarea name="{{ field.name }}" {% if read_only %}readonly{% endif %}>{{ values.get(field.name, '') }}</textarea>{% else %}<input type="{{ field.input_type }}" name="{{ field.name }}"{% if field.header == 'Căn cước' %} maxlength="12" inputmode="numeric"{% endif %} value="{{ values.get(field.name, '') }}" {% if field.required %}required{% endif %} {% if read_only %}readonly{% endif %}>{% endif %}</label>{% endfor %}</div></div></details>{% endfor %}
+  <details class="section-card" {% if open_documents %}open{% endif %}><summary><span>Hồ sơ liên quan</span><span class="field-count">{{ documents|length + attachments|length }} tệp</span></summary><div class="section-body">
+    {% if not original_stt %}
+      <p class="doc-empty">Hãy lưu hồ sơ trước, sau đó mở lại để thêm tài liệu liên quan.</p>
+    {% elif not owner_citizen_id %}
+      <p class="doc-empty">Hồ sơ chưa có số CCCD. Tài liệu liên quan được lưu theo số CCCD, nên hãy nhập số CCCD và lưu hồ sơ trước.</p>
+    {% else %}
+      <div class="upload-row"><input type="file" name="document" form="attach-form" accept=".pdf,.doc,.docx,.docm,.rtf,.odt,.png,.jpg,.jpeg,.gif,.bmp,.webp,.tif,.tiff" required><button type="submit" form="attach-form">Tải tài liệu lên</button></div>
+      <p class="hint muted">Ảnh và PDF được lưu nguyên bản; tệp Word được chuyển thành PDF. Tệp nằm trong thư mục "Tài liệu liên quan" cạnh ứng dụng, mỗi người một thư mục theo số CCCD. Bấm vào tài liệu để mở trong thẻ mới.</p>
+    {% endif %}
+    {% if documents or attachments %}
+      <div class="doc-grid">{% for attachment in attachments %}<figure class="doc-item" style="margin:0"><a href="{{ url_for('records.record_document_file', stt=original_stt, name=attachment.name) }}" target="_blank" rel="noopener"><img src="{{ url_for('records.record_document_file', stt=original_stt, name=attachment.name) }}?size=thumb" alt="{{ attachment.name }}" loading="lazy" class="doc-thumb"></a><figcaption class="doc-meta"><span title="{{ attachment.name }}">{{ attachment.name }}</span><a href="{{ url_for('records.record_document_file', stt=original_stt, name=attachment.name) }}?download=1">Tải về</a><button type="submit" form="delete-document-{{ loop.index }}" title="Xóa tài liệu này">Xóa</button></figcaption></figure>{% endfor %}{% for document in documents %}<figure class="doc-item" style="margin:0"><img src="{{ url_for('records.record_file', stt=original_stt, file_id=document.id) }}?size=thumb" alt="{{ document.source_name }} trang {{ document.page }}" loading="lazy" data-full="{{ url_for('records.record_file', stt=original_stt, file_id=document.id) }}"><figcaption class="doc-meta"><span title="{{ document.source_name }}">{{ document.source_name }} · tr.{{ document.page }}</span><button type="submit" form="delete-form-{{ document.id }}" title="Xóa ảnh này">Xóa</button></figcaption></figure>{% endfor %}</div>
+    {% else %}
+      <p class="doc-empty">Chưa có thông tin</p>
+    {% endif %}
+  </div></details>
+  <div class="form-actions">{% if not read_only %}<button type="submit">Lưu vào Excel</button>{% endif %}<a class="button secondary" href="{{ preview_url }}">Xem trước biểu mẫu</a><a class="button secondary" href="{{ url_for('main.index') }}">Quay lại danh sách</a></div>
+</form>
+{% if original_stt %}
+  <form id="attach-form" action="{{ url_for('records.upload_record_file', stt=original_stt) }}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>
+  {% for attachment in attachments %}<form id="delete-document-{{ loop.index }}" action="{{ url_for('records.remove_record_document', stt=original_stt, name=attachment.name) }}" method="post" onsubmit="return confirm('Xóa tài liệu này khỏi hồ sơ?')"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>{% endfor %}
+  {% for document in documents %}<form id="delete-form-{{ document.id }}" action="{{ url_for('records.remove_record_file', stt=original_stt, file_id=document.id) }}" method="post" onsubmit="return confirm('Xóa ảnh tài liệu này khỏi hồ sơ?')"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>{% endfor %}
+{% endif %}
+<dialog class="viewer" id="viewer"><div class="viewer-body"><img id="viewer-image" alt="Ảnh tài liệu phóng to"></div><button type="button" class="viewer-close" onclick="document.getElementById('viewer').close()">Đóng</button></dialog>
+<script>
+  (function () {
+    var viewer = document.getElementById('viewer'), image = document.getElementById('viewer-image');
+    document.querySelectorAll('.doc-item img[data-full]').forEach(function (thumb) {
+      thumb.addEventListener('click', function () { image.src = thumb.dataset.full; viewer.showModal(); });
+    });
+    viewer.addEventListener('click', function (event) { if (event.target === viewer || event.target.classList.contains('viewer-body')) viewer.close(); });
+    viewer.addEventListener('close', function () { image.removeAttribute('src'); });
+  })();
+</script>
+</main></body></html>

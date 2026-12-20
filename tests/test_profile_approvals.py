@@ -6,7 +6,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 
 import quan_ly_ho_so.app as app
-from quan_ly_ho_so.approvals import (
+from quan_ly_ho_so.services.approvals import (
     IDENTITY_CRITICAL_HEADERS,
     approve_request,
     count_pending_requests,
@@ -18,7 +18,7 @@ from quan_ly_ho_so.approvals import (
     list_requests,
     reject_request,
 )
-from quan_ly_ho_so.audit import _audit_database_path, get_audit_logs
+from quan_ly_ho_so.services.audit import _audit_database_path, get_audit_logs
 from quan_ly_ho_so.auth import create_user, set_auth_database_path
 from quan_ly_ho_so.workbook.cache import find_record_by_citizen_id
 
@@ -245,11 +245,15 @@ class ProfileApprovalsWorkflowTests(unittest.TestCase):
     def test_legacy_requests_without_a_source_remain_rejectable_but_cannot_be_applied(self):
         pending = self.submit_update(**{"Nghề nghiệp": "Bác sĩ"})
         # Simulate the schema used before requests recorded their source.
-        with sqlite3.connect(_audit_database_path()) as connection:
-            columns = {row[1] for row in connection.execute("PRAGMA table_info(profile_edit_requests)")}
-            for column in ("workbook", "sheet"):
-                if column in columns:
-                    connection.execute(f"ALTER TABLE profile_edit_requests DROP COLUMN {column}")
+        connection = sqlite3.connect(_audit_database_path())
+        try:
+            with connection:
+                columns = {row[1] for row in connection.execute("PRAGMA table_info(profile_edit_requests)")}
+                for column in ("workbook", "sheet"):
+                    if column in columns:
+                        connection.execute(f"ALTER TABLE profile_edit_requests DROP COLUMN {column}")
+        finally:
+            connection.close()
         before = self.workbook_path.read_bytes()
 
         with self.assertRaises(ValueError):

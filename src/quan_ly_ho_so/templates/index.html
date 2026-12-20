@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý hồ sơ thanh niên</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <style>
+    .summary { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 0; }
+    .file-name { font-size: 17px; font-weight: 700; color: #12213d; margin-bottom: 6px; } .meta { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { background: var(--primary-soft); color: #23446f; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; font-weight: 600; }
+    .search-row, .filter-grid { display: grid; gap: 12px; } .search-row { grid-template-columns: minmax(260px, 1fr) auto auto; align-items: end; margin-top: 10px; } .filter-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 14px 0; }
+    label.inline-check { flex-direction: row; align-items: center; gap: 8px; align-self: end; padding-bottom: 9px; } label.inline-check input { width: auto; margin: 0; }
+    .multi-filter { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13.5px; color: #2b3852; position: relative; }
+    .multi-menu { position: relative; } .multi-summary { list-style: none; cursor: pointer; user-select: none; font-weight: 400; color: var(--text); background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 32px 9px 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }
+    .multi-summary::-webkit-details-marker { display: none; }
+    .multi-summary::after { content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg); }
+    .multi-menu[open] > .multi-summary { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,79,145,.18); }
+    .multi-list { position: absolute; left: 0; min-width: 100%; width: max-content; max-width: 320px; top: calc(100% + 4px); z-index: 20; max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid var(--border); border-radius: 9px; box-shadow: var(--shadow); padding: 4px; }
+    .multi-list label.multi-item { flex-direction: row; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-weight: 500; cursor: pointer; } .multi-item:hover { background: var(--primary-soft); } .multi-item input { width: auto; margin: 0; flex: none; }
+    details.advanced { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 14px; }
+    details.advanced > summary, .row-menu > summary { list-style: none; } details.advanced > summary::-webkit-details-marker, .row-menu > summary::-webkit-details-marker { display: none; }
+    details.advanced > summary { color: var(--primary); font-weight: 600; } details.advanced > summary::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; } details.advanced[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+    .table-card { padding: 0; overflow: hidden; }
+    .table-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); } .batch { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+    .table-wrap { overflow-x: auto; } table { width: 100%; min-width: 820px; border-collapse: collapse; }
+    th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid #edf0f5; vertical-align: middle; }
+    th { color: #4a5872; background: #f7f9fc; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+    tbody tr:hover { background: #f8fafd; } tbody tr:last-child td { border-bottom: 0; }
+    td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.stt { color: var(--muted); font-variant-numeric: tabular-nums; } td.name { font-weight: 600; color: #12213d; } td.cccd { font-variant-numeric: tabular-nums; }
+    td.actions-cell, th.actions-head { text-align: right; white-space: nowrap; } td.empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+    .table-hint { margin: 0; padding: 14px 20px; border-top: 1px solid var(--border); background: #f7f9fc; font-size: 13px; }
+    button.danger { background: #fff; color: #a3323b; border: 1px solid #e3c2c5; } button.danger:hover:not(:disabled) { background: #fbeeee; }
+    .import-changes { margin: 2px 0 6px; padding-left: 20px; font-size: 13px; color: #44516a; } .import-changes s { color: #9a2b2b; }
+    .import-report { padding: 16px 20px; margin-top: 16px; } .import-report h2 { margin: 0 0 8px; font-size: 16px; } .import-report summary { cursor: pointer; font-weight: 600; margin-top: 8px; } .import-list { max-height: 240px; overflow-y: auto; margin: 6px 0 0; padding-left: 22px; font-size: 13px; } .import-error { color: #a3323b; } .import-actions { display: flex; gap: 10px; margin: 10px 0; }
+    .bulk-menu { position: relative; display: inline-block; }
+    .bulk-menu > summary { list-style: none; cursor: pointer; user-select: none; }
+    .bulk-menu > summary::-webkit-details-marker { display: none; }
+    .bulk-menu > summary::after { content: ""; display: inline-block; margin-left: 8px; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); }
+    .bulk-menu[aria-disabled="true"] > summary { opacity: .55; cursor: not-allowed; }
+    .bulk-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 190px; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--border); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; }
+    .bulk-menu-list button { background: #fff; color: #12213d; border: 0; border-radius: 0; text-align: left; padding: 11px 14px; cursor: pointer; }
+    .bulk-menu-list button:hover { background: var(--primary-soft); }
+    .modal { border: 0; border-radius: 12px; padding: 0; width: min(440px, 92vw); box-shadow: 0 18px 50px rgba(9,17,32,.28); }
+    .modal::backdrop { background: rgba(9,17,32,.5); }
+    .modal-body { padding: 20px 22px; } .modal-body h2 { margin: 0 0 6px; font-size: 18px; color: #12213d; }
+    .modal-body .muted { margin: 0 0 16px; font-size: 13px; }
+    .modal-body label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+    /* Must outrank the rule above, or the browser's [hidden] rule loses and both fields show. */
+    .modal-body label[hidden] { display: none; }
+    .modal-body select { width: 100%; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--border); background: #f7f9fc; border-radius: 0 0 12px 12px; }
+    .check-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; } .check-toolbar button { padding: 5px 10px; font-size: 13px; } .check-toolbar .status { margin-left: auto; }
+    .check-list { display: grid; gap: 2px; max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 6px; }
+    /* Qualified with .modal-body, or the column layout for form labels above wins and the box drops onto its own line. */
+    .modal-body label.check-item { display: flex; flex-direction: row; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 6px; font-weight: 500; cursor: pointer; }
+    .check-item:hover { background: var(--primary-soft); } .check-item input { width: auto; margin: 0; flex: none; }
+    .selected-section { margin: 16px 0; } .selected-heading { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; } .selected-heading h2 { margin: 0; font-size: 15px; } .selected-heading button { padding: 5px 9px; }
+    .selected-list { list-style: none; padding: 0; margin: 0; max-height: 180px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .selected-list li { display: inline-flex; gap: 3px; align-items: baseline; } .selected-list .selected-person { overflow-wrap: anywhere; }
+    .selected-list button, .selected-list button:hover { background: none; border: 0; color: var(--primary); padding: 0; font-size: 13px; font-weight: 500; text-decoration: underline; }
+    .row-menu > summary { padding: 6px 12px; font-size: 13px; } .row-menu > summary::after { content: ""; width: 6px; height: 6px; margin-left: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+    .row-menu-list { position: fixed; z-index: 10; min-width: 160px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 28px rgba(20,32,56,.18); padding: 5px; display: flex; flex-direction: column; text-align: left; }
+    .row-menu-list a, .row-menu-list button { display: block; width: 100%; text-align: left; padding: 8px 12px; background: none; color: var(--text); border: 0; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; }
+    .row-menu-list .row-delete { color: #a3323b; }
+    .row-menu-list a:hover, .row-menu-list button:hover { background: var(--primary-soft); color: var(--primary); }
+    .pagination { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; margin-top: 20px; } .pagination .button { min-width: 38px; padding: 7px 10px; }
+    .pagination .page-gap { padding: 0 4px; color: #637089; } .page-jump { display: flex; align-items: center; gap: 6px; margin-left: 12px; }
+    /* The global label stacks its text above the field (form layout); here text, box and "Đi" sit on one line, all as tall as the page buttons. */
+    .page-jump label { flex-direction: row; align-items: center; gap: 6px; font-weight: 500; font-size: 14px; }
+    .pagination .button, .page-jump input, .page-jump button { height: 36px; } .page-jump input { width: 72px; padding: 0 8px; } .page-jump button { padding: 0 14px; }
+    @media (max-width: 700px) { .page-jump { margin-left: 0; width: 100%; justify-content: center; } }
+    @media (max-width: 700px) { .search-row { grid-template-columns: 1fr; } .search-row button, .search-row .button { width: 100%; } }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner"><span class="brand-mark">HS</span><div><h1>Quản lý hồ sơ thanh niên</h1><div class="topbar-sub">Tra cứu, cập nhật hồ sơ và tạo tệp Word từ Excel</div></div>{% if current_user %}<div class="user-nav"><span>Xin chào, <strong>{{ current_user.username }}</strong>{% if current_user.is_admin %} · Quản trị viên{% endif %}</span><a href="{{ url_for('auth.user_profile') }}">Tài khoản &amp; quyền</a>{% if current_user.is_admin or current_user.can_update %}<a href="{{ url_for('admin.admin_approvals_queue') }}">Duyệt yêu cầu{% if pending_request_count %} <span class="badge warning" style="padding: 1px 6px; font-size: 11px; border-radius: 10px; background: #fff3cd; color: #856404; font-weight: 700;">{{ pending_request_count }}</span>{% endif %}</a>{% endif %}{% if current_user.is_admin %}<a href="{{ url_for('admin.admin_dashboard') }}">Quản trị</a><a href="{{ url_for('admin.admin_audit_log') }}">Nhật ký</a>{% endif %}<a href="{{ url_for('auth.logout') }}">Đăng xuất</a></div>{% endif %}</div></header>
+  <main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="notice {{ 'error' if category == 'error' else '' }}">{{ message }}</p>{% endfor %}{% endwith %}
+  {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
+  {% if not loaded %}
+    {% if current_user.is_admin %}<section class="card"><h2>Chọn tệp Excel</h2><p>Chọn tệp Excel gốc để ứng dụng đọc trực tiếp. Thay đổi đã lưu trong Excel sẽ xuất hiện sau khi làm mới.</p><div class="actions"><a class="button" href="{{ url_for('main.choose_workbook') }}">Chọn tệp Excel</a></div>
+      <details class="advanced"><summary>Hoặc tải lên bản sao tệp Excel</summary><form class="panel" action="{{ url_for('main.load_uploaded_workbook') }}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf }}"><label>Tệp Excel<input type="file" name="workbook" accept=".xlsx,.xlsm" required></label><p><button type="submit">Dùng bản sao đã tải lên</button></p></form></details>
+    </section>{% else %}<section class="card"><p>Chưa có tệp Excel. Vui lòng liên hệ Quản trị viên để chọn tệp dữ liệu.</p></section>{% endif %}
+  {% else %}
+    <section class="card summary"><div><div class="file-name">{{ workbook_name }}</div><div class="meta"><span class="chip">Trang tính: {{ sheet_name }}</span><span class="chip">{{ record_count }} hồ sơ</span><span class="chip">Đồng bộ SQLite lúc {{ loaded_at }}</span></div></div><div class="actions"><a class="button secondary" href="{{ url_for('main.refresh') }}">Làm mới</a><a class="button secondary" href="{{ url_for('main.open_excel') }}">Mở bằng Excel</a>{% if current_user.is_admin %}<a class="button secondary" href="{{ url_for('main.choose_workbook') }}">Đổi tệp Excel</a><form action="{{ url_for('main.backup_excel') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button type="submit" class="secondary">Sao lưu Excel</button></form>{% endif %}{% if current_user.can_create %}<button type="button" class="secondary" id="import-ca-btn"{% if read_only %} disabled{% endif %}>Nhập file CA</button><a class="button" href="{{ url_for('records.new_person') }}">Thêm hồ sơ</a>{% endif %}</div>{% if current_user.is_admin %}<details class="advanced"><summary>Hoặc đổi bằng cách tải lên bản sao Excel</summary><form class="panel" action="{{ url_for('main.load_uploaded_workbook') }}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf }}"><p>Bản sao được lưu trên máy chạy ứng dụng; thay đổi sau này được ghi vào bản sao đó.</p><label>Tệp Excel<input type="file" name="workbook" accept=".xlsx,.xlsm" required></label><p><button type="submit">Dùng bản sao đã tải lên</button></p></form></details>{% endif %}</section>
+    {% if current_user and not current_user.can_read %}<section class="card"><h2>Không có quyền xem dữ liệu</h2><p class="notice error">Tài khoản của bạn chưa được cấp quyền xem dữ liệu hồ sơ. Vui lòng liên hệ Quản trị viên.</p></section>{% endif %}
+    {% if import_report %}<section class="card import-report"><h2>{% if import_report.preview %}Xem trước file CA — chưa thêm gì vào Excel tổng{% else %}Kết quả nhập file CA{% endif %}</h2><p>Đã đọc {{ import_report.read }} người từ {{ import_report.files }} tệp: <strong>{{ import_report.counts.add }} {% if import_report.preview %}sẽ được thêm mới{% else %}thêm mới{% endif %}</strong>, {{ import_report.counts['update'] }} {% if import_report.preview %}sẽ được cập nhật{% else %}cập nhật{% endif %}, {{ import_report.counts.existing }} đã có (không khác, giữ nguyên), {{ import_report.counts.no_citizen_id }} không có CCCD (bỏ qua){% if import_report.preview %}, {{ import_report.counts.missing }} người trong Excel tổng không có trong file CA{% endif %}{% if import_report.counts.repeated %}, {{ import_report.counts.repeated }} trùng trong tệp (bỏ qua){% endif %}{% if import_report.counts.not_updated %}, {{ import_report.counts.not_updated }} có thay đổi nhưng không cập nhật (chỉ thêm mới){% endif %}.</p>{% for error in import_report.errors %}<p class="import-error">{{ error }}</p>{% endfor %}{% if import_report.preview %}<form class="import-actions" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}">{% if import_report.counts.add or import_report.counts['update'] %}<button type="submit" formaction="{{ url_for('records.import_ca_confirm') }}">{% if import_report.counts.add and import_report.counts['update'] %}Thêm {{ import_report.counts.add }} mới và cập nhật {{ import_report.counts['update'] }} người{% elif import_report.counts.add %}Thêm {{ import_report.counts.add }} người vào Excel tổng{% else %}Cập nhật {{ import_report.counts['update'] }} người trong Excel tổng{% endif %}</button>{% endif %}{% if import_report.counts.add and import_report.counts['update'] %}<button type="submit" class="secondary" formaction="{{ url_for('records.import_ca_confirm') }}" name="only_add" value="1">Chỉ thêm {{ import_report.counts.add }} mới, không cập nhật</button>{% endif %}<button type="submit" class="secondary" formaction="{{ url_for('records.import_ca_cancel') }}">{% if import_report.counts.add or import_report.counts['update'] %}Hủy, không ghi gì{% else %}Đóng{% endif %}</button></form>{% endif %}{% for title, people in import_report.groups %}{% if people %}<details {% if loop.first %}open{% endif %}><summary>{{ title }} ({{ people|length }})</summary><ul class="import-list">{% for person in people %}<li>{% if person.stt %}STT {{ person.stt }} · {% endif %}<strong>{{ person.name }}</strong>{% if person.citizen_id %} · {{ person.citizen_id }}{% endif %}{% if person.quarter %} · {{ person.quarter }}{% endif %} <span class="muted">({{ person.file }}){% for note in person.notes %} — {{ note }}{% endfor %}</span>{% if person.changes %}<ul class="import-changes">{% for change in person.changes %}<li>{{ change.field }}: {% if change.old %}<s>{{ change.old[:70] }}</s> → {% endif %}<strong>{{ change.new[:70] }}</strong></li>{% endfor %}</ul>{% endif %}</li>{% endfor %}</ul></details>{% endif %}{% endfor %}</section>{% endif %}
+    {% if current_user.can_create %}
+    <dialog class="modal" id="import-ca-dialog"><form action="{{ url_for('records.import_ca_lists') }}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf }}"><div class="modal-body"><h2>Nhập file CA</h2><p class="muted">Chọn một hoặc nhiều tệp Excel danh sách của bộ CA (các tệp khu phố kp1.xlsx… hoặc danh sách cả phường). Ứng dụng đọc tệp và cho bạn xem trước ai sẽ được thêm hoặc cập nhật; chưa có gì được ghi vào Excel tổng cho đến khi bạn bấm nút thêm. Người đã có (theo CCCD) được cập nhật theo file: chỉ ghi các ô file CA có dữ liệu và khác hiện tại, ô trống trong file không xóa dữ liệu đang có, ghi chú được thêm vào cuối chứ không thay thế (ở bước xem trước có thể chọn chỉ thêm mới, không cập nhật); người không có CCCD hoặc CCCD sai được bỏ qua và liệt kê lại. Khu phố lấy từ cột "Khu phố mới", hoặc từ địa chỉ thường trú nếu file không có cột đó.</p><label>Tệp Excel<input type="file" name="ca_files" accept=".xlsx" multiple required></label></div><div class="modal-actions"><button type="button" class="secondary" id="import-ca-cancel">Hủy bỏ</button><button type="submit">Xem trước</button></div></form></dialog>
+    {% endif %}
+    {% if read_only %}<p class="notice">Tệp .xlsm chỉ có thể xem và tạo Word trong ứng dụng. Hãy dùng Excel để lưu thay đổi.</p>{% endif %}
+    <form class="card quick-search" action="{{ url_for('main.index') }}" method="get"><h2>Tìm kiếm hồ sơ</h2><div class="search-row"><label>Họ tên, STT hoặc CCCD<input name="q" value="{{ query }}" placeholder="Ví dụ: Nguyễn, 12 hoặc số CCCD" autofocus></label><button type="submit">Tìm kiếm</button><a class="button secondary" href="{{ url_for('main.index') }}">Xóa tìm kiếm</a></div>
+      <details class="advanced" {% if filters_active %}open{% endif %}><summary>Bộ lọc nâng cao{% if filters_active %} đang được áp dụng{% endif %}</summary>{% macro multi(name, label, items, selected) %}<div class="multi-filter"><span>{{ label }}</span><details class="multi-menu"><summary class="multi-summary"></summary><div class="multi-list">{% for item in items %}{% set value, text = (item if item is not string else (item, item)) %}<label class="multi-item"><input type="checkbox" name="{{ name }}" value="{{ value }}" {% if value in selected %}checked{% endif %}>{{ text }}</label>{% endfor %}</div></details></div>{% endmacro %}<div class="filter-grid">{{ multi('birth_year', 'Năm sinh', options.birth_year, filters.birth_year) }}{{ multi('occupation', 'Nghề nghiệp', options.occupation, filters.occupation) }}{{ multi('education', 'Trình độ văn hóa', options.education, filters.education) }}{{ multi('ethnicity', 'Dân tộc', options.ethnicity, filters.ethnicity) }}{{ multi('religion', 'Tôn giáo', options.religion, filters.religion) }}{{ multi('quarter', 'Khu phố', [(unset_quarter, 'Chưa có Khu phố')] + quarter_choices, filters.quarter) }}{{ multi('dien', 'Diện', [(unset_dien, '<chưa có>')] + dien_options, filters.dien) }}<label>Địa chỉ<input name="address" value="{{ filters.address }}" placeholder="Thường trú hoặc nơi ở hiện nay"></label><label>Ngày tạo từ<input type="date" name="created_from" value="{{ filters.created_from }}"></label><label>Ngày tạo đến<input type="date" name="created_to" value="{{ filters.created_to }}"></label><label>Ngày cập nhật từ<input type="date" name="updated_from" value="{{ filters.updated_from }}"></label><label>Ngày cập nhật đến<input type="date" name="updated_to" value="{{ filters.updated_to }}"></label><label class="inline-check"><input type="checkbox" name="deleted" value="1" {% if filters.deleted %}checked{% endif %}>Chỉ xem hồ sơ đã xóa</label></div><p class="actions"><button type="submit">Áp dụng bộ lọc</button><a class="button secondary" href="{{ url_for('main.index') }}">Xóa bộ lọc</a></p></details>
+    </form>
+    <form id="batch-form" action="{{ url_for('exports.generate_batch') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>
+    {% if current_user.can_update %}
+    <dialog class="modal" id="bulk-dialog">
+      <div class="modal-body">
+        <h2 id="bulk-title">Sửa hàng loạt</h2>
+        <p class="muted">Áp dụng cho <strong id="bulk-count">0</strong> hồ sơ đã chọn.</p>
+        <label id="bulk-quarter-field">Khu phố<select name="bulk_quarter" form="batch-form"><option value="">&lt;chưa có&gt;</option>{% for quarter in quarter_choices %}<option value="{{ quarter }}">{{ quarter }}</option>{% endfor %}</select></label>
+        <label id="bulk-dien-field">Diện (nghĩa vụ quân sự)<select name="bulk_dien" form="batch-form"><option value="">&lt;chưa có&gt;</option>{% for code, text in dien_options %}<option value="{{ code }}">{{ text }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="secondary" id="bulk-cancel">Hủy bỏ</button><button type="submit" form="batch-form" id="bulk-save">Lưu</button></div>
+    </dialog>
+    {% endif %}
+    {% if current_user.can_export %}
+    <form id="dien-export-form" action="{{ url_for('exports.export_by_dien') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>
+    <dialog class="modal" id="dien-export-dialog">
+      <div class="modal-body">
+        <h2>Xuất Excel theo Diện</h2>
+        <p class="muted">Chọn một hoặc nhiều diện cần đưa vào tệp Excel.</p>
+        <div class="check-toolbar"><button type="button" class="secondary" id="dien-check-all">Chọn tất cả</button><button type="button" class="secondary" id="dien-check-none">Bỏ chọn tất cả</button><span class="status" id="dien-check-count">Chưa chọn diện nào</span></div>
+        <div class="check-list">{% for code, text in dien_options %}<label class="check-item"><input type="checkbox" name="export_dien" value="{{ code }}" form="dien-export-form">{{ text }}</label>{% endfor %}</div>
+      </div>
+      <div class="modal-actions"><button type="button" class="secondary" id="dien-export-cancel">Hủy bỏ</button><button type="submit" form="dien-export-form" id="dien-export-confirm" disabled>Xuất Excel</button></div>
+    </dialog>
+    {% endif %}
+    <section class="selected-section" id="selected-panel" aria-labelledby="selected-heading" hidden><div class="selected-heading"><h2 id="selected-heading">Hồ sơ đã chọn (<span id="selected-total">0</span>)</h2><span class="muted">Lựa chọn được giữ lại khi lọc hoặc đổi trang.</span><button type="button" class="secondary" id="clear-selection" disabled>Bỏ chọn tất cả</button></div><ul class="selected-list" id="selected-list"></ul></section>
+    <section class="card table-card">
+      <div class="table-toolbar"><span class="status">Hiển thị {{ shown_start }}–{{ shown_end }} trong tổng số {{ filtered_count }} hồ sơ phù hợp</span><div class="batch"><span id="selected-count" class="status">Chưa chọn hồ sơ</span>{% if current_user.can_read %}<button type="submit" form="batch-form" id="batch-btn" disabled>Tạo Word hàng loạt</button>{% endif %}{% if current_user.can_update %}<details class="bulk-menu" id="bulk-menu"><summary class="button secondary" id="bulk-summary" role="button">Sửa hàng loạt</summary><div class="bulk-menu-list"><button type="button" data-bulk="quarter">Khu phố</button><button type="button" data-bulk="dien">Diện</button></div></details>{% endif %}{% if current_user.can_delete %}{% if filters.deleted %}<button type="submit" form="batch-form" id="restore-btn" class="secondary" formaction="{{ url_for('records.bulk_restore') }}" disabled>Khôi phục</button>{% else %}<button type="submit" form="batch-form" id="delete-btn" class="danger" formaction="{{ url_for('records.bulk_delete') }}" onclick="return confirm('Xóa ' + document.getElementById('bulk-count').textContent + ' hồ sơ đã chọn? Hồ sơ chỉ bị ẩn khỏi ứng dụng, vẫn còn trong tệp Excel và có thể khôi phục.')" disabled>Xóa hàng loạt</button>{% endif %}{% endif %}{% if current_user.can_export %}<button type="button" class="secondary" id="export-dien-btn">Xuất Excel theo Diện</button><button type="submit" form="batch-form" id="batch-excel-btn" class="secondary" formaction="{{ url_for('exports.export_batch_excel') }}" disabled>Tạo Excel hàng loạt</button>{% endif %}</div></div>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="select-all" aria-label="Chọn tất cả"></th><th>STT</th><th>Họ và tên</th><th>Năm sinh</th><th>CCCD</th><th>Nghề nghiệp</th><th>Khu phố</th><th>Diện</th><th>Ngày tạo</th><th>Ngày cập nhật</th><th class="actions-head">Thao tác</th></tr></thead><tbody>{% for record in records %}<tr><td><input class="row-select" type="checkbox" name="stt" value="{{ record.stt }}" data-name="{{ record.name }}" form="batch-form" aria-label="Chọn hồ sơ {{ record.stt }}"></td><td class="stt">{{ record.stt }}</td><td class="name">{{ record.name }}</td><td>{{ record.birth_year }}</td><td class="cccd">{{ record.citizen_id }}</td><td>{{ record.occupation }}</td><td>{% if record.quarter %}{{ record.quarter }}{% else %}<span class="muted">&lt;chưa có&gt;</span>{% endif %}</td><td>{% if record.dien %}{{ record.dien }}{% else %}<span class="muted">&lt;chưa có&gt;</span>{% endif %}</td><td class="date" title="{{ record.created_at }}">{{ record.created_at[:10] }}</td><td class="date" title="{{ record.updated_at }}">{{ record.updated_at[:10] }}</td><td class="actions-cell"><details class="row-menu" ontoggle="positionRowMenu(this)"><summary class="button secondary">Thao tác</summary><div class="row-menu-list">{% if current_user.can_update %}<a href="{{ url_for('records.edit_person', stt=record.stt) }}">Sửa</a>{% endif %}{% if current_user.can_read %}<a href="{{ url_for('records.preview_person', stt=record.stt) }}">Xem trước</a><form action="{{ url_for('exports.generate', stt=record.stt) }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button type="submit">Tạo Word</button></form>{% endif %}{% if current_user.is_admin %}<a href="{{ url_for('admin.admin_audit_log', stt=record.stt) }}">Nhật ký hoạt động</a>{% endif %}{% if not current_user.can_delete %}{% elif record.is_deleted %}<form action="{{ url_for('records.bulk_restore') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="stt" value="{{ record.stt }}"><button type="submit">Khôi phục</button></form>{% else %}<form action="{{ url_for('records.bulk_delete') }}" method="post" onsubmit="return confirm('Xóa hồ sơ STT {{ record.stt }} - {{ record.name }}? Hồ sơ chỉ bị ẩn khỏi ứng dụng, vẫn còn trong tệp Excel và có thể khôi phục.')"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="stt" value="{{ record.stt }}"><button type="submit" class="row-delete">Xóa</button></form>{% endif %}</div></details></td></tr>{% else %}<tr><td colspan="11" class="empty">Không tìm thấy hồ sơ phù hợp.</td></tr>{% endfor %}</tbody></table></div>
+      <p class="table-hint muted">Chọn nhiều hồ sơ rồi bấm "Tạo Word hàng loạt" để in chung một tệp Word gộp cho cả lô — mỗi tờ sẽ dùng phần trống của trang I-IV để in phần V-VI của người ngay trước, tiết kiệm giấy khi gấp thành tập.{% if current_user.can_export %} Bấm "Tạo Excel hàng loạt" để xuất danh sách những hồ sơ đã chọn ra tệp Excel theo mẫu, kèm cột "Khu phố" và "Diện" ở cuối.{% endif %}</p>
+    </section>
+    {% if pages > 1 %}<nav class="pagination" aria-label="Phân trang">{% if pagination.previous %}<a class="button secondary" href="{{ pagination.previous }}">‹ Trước</a>{% endif %}{% for link in pagination.links %}{% if link %}<a class="button {{ '' if link[0] == page else 'secondary' }}" href="{{ link[1] }}"{% if link[0] == page %} aria-current="page"{% endif %}>{{ link[0] }}</a>{% else %}<span class="page-gap">…</span>{% endif %}{% endfor %}{% if pagination.next %}<a class="button secondary" href="{{ pagination.next }}">Sau ›</a>{% endif %}<form class="page-jump" method="get" action="{{ url_for('main.index') }}">{% for name, value in pagination.fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<label>Đến trang <input type="number" name="page" min="1" max="{{ pages }}" value="{{ page }}" inputmode="numeric"></label><span class="muted">/ {{ pages }}</span><button type="submit" class="secondary">Đi</button></form></nav>{% endif %}
+    <script>
+      function positionRowMenu(d) { if (!d.open) return; document.querySelectorAll('.row-menu[open]').forEach(function(o){ if (o !== d) o.open = false; }); var r = d.getBoundingClientRect(), m = d.querySelector('.row-menu-list'); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 4) + 'px'; }
+      document.addEventListener('click', function(e){ document.querySelectorAll('.row-menu[open]').forEach(function(o){ if (!o.contains(e.target)) o.open = false; }); });
+      const selectionKey = 'qlhs:batch:' + {{ selection_scope|tojson }};
+      const rowCheckboxes = Array.from(document.querySelectorAll('.row-select'));
+      const selectAll = document.getElementById('select-all');
+      const batchForm = document.getElementById('batch-form');
+      document.querySelectorAll('.multi-menu').forEach(function (menu) {
+        const boxes = Array.from(menu.querySelectorAll('input[type="checkbox"]'));
+        function refreshSummary() {
+          const picked = boxes.filter(function (box) { return box.checked; });
+          menu.querySelector('summary').textContent = !picked.length ? 'Tất cả' : picked.length === 1 ? picked[0].parentElement.textContent.trim() : 'Đã chọn ' + picked.length;
+        }
+        boxes.forEach(function (box) { box.addEventListener('change', refreshSummary); });
+        refreshSummary();
+      });
+      document.addEventListener('click', function (event) {
+        document.querySelectorAll('.multi-menu[open]').forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+      });
+      const bulkMenu = document.getElementById('bulk-menu');
+      const bulkDialog = document.getElementById('bulk-dialog');
+      if (bulkDialog) {
+      const bulkFields = {
+        quarter: {label: 'Khu phố', field: document.getElementById('bulk-quarter-field'), action: {{ url_for('records.bulk_update_quarter')|tojson }}},
+        dien: {label: 'Diện', field: document.getElementById('bulk-dien-field'), action: {{ url_for('records.bulk_update_dien')|tojson }}}
+      };
+      function showBulkDialog(kind) {
+        const chosen = bulkFields[kind];
+        document.getElementById('bulk-title').textContent = 'Sửa hàng loạt · ' + chosen.label;
+        // Only the field on show may travel with the form, so the other one cannot overwrite anything.
+        Object.values(bulkFields).forEach(function (entry) {
+          const active = entry === chosen;
+          const select = entry.field.querySelector('select');
+          entry.field.hidden = !active;
+          select.disabled = !active;
+          select.selectedIndex = 0;
+        });
+        document.getElementById('bulk-save').setAttribute('formaction', chosen.action);
+        bulkMenu.open = false;
+        bulkDialog.showModal();
+      }
+      if (bulkMenu) bulkMenu.addEventListener('click', function (event) {
+        if (bulkMenu.getAttribute('aria-disabled') === 'true') { event.preventDefault(); return; }
+        const choice = event.target.closest('[data-bulk]');
+        if (choice) showBulkDialog(choice.dataset.bulk);
+      });
+      document.getElementById('bulk-cancel').addEventListener('click', function () { bulkDialog.close(); });
+      bulkDialog.addEventListener('click', function (event) { if (event.target === bulkDialog) bulkDialog.close(); });
+      }
+
+      const importCaDialog = document.getElementById('import-ca-dialog');
+      const importCaButton = document.getElementById('import-ca-btn');
+      if (importCaDialog) {
+      if (importCaButton) importCaButton.addEventListener('click', function () { importCaDialog.showModal(); });
+      document.getElementById('import-ca-cancel').addEventListener('click', function () { importCaDialog.close(); });
+      importCaDialog.addEventListener('click', function (event) { if (event.target === importCaDialog) importCaDialog.close(); });
+      }
+
+      const dienExportDialog = document.getElementById('dien-export-dialog');
+      if (dienExportDialog) {
+      const dienBoxes = Array.from(dienExportDialog.querySelectorAll('input[name="export_dien"]'));
+      function updateDienExport() {
+        const chosen = dienBoxes.filter(function (box) { return box.checked; }).length;
+        document.getElementById('dien-check-count').textContent = chosen ? 'Đã chọn ' + chosen + ' diện' : 'Chưa chọn diện nào';
+        document.getElementById('dien-export-confirm').disabled = !chosen;
+      }
+      dienBoxes.forEach(function (box) { box.addEventListener('change', updateDienExport); });
+      document.getElementById('dien-check-all').addEventListener('click', function () {
+        dienBoxes.forEach(function (box) { box.checked = true; }); updateDienExport();
+      });
+      document.getElementById('dien-check-none').addEventListener('click', function () {
+        dienBoxes.forEach(function (box) { box.checked = false; }); updateDienExport();
+      });
+      const exportDienButton = document.getElementById('export-dien-btn');
+      if (exportDienButton) exportDienButton.addEventListener('click', function () {
+        dienBoxes.forEach(function (box) { box.checked = false; });
+        updateDienExport();
+        dienExportDialog.showModal();
+      });
+      document.getElementById('dien-export-cancel').addEventListener('click', function () { dienExportDialog.close(); });
+      dienExportDialog.addEventListener('click', function (event) { if (event.target === dienExportDialog) dienExportDialog.close(); });
+      }
+      let savedSelection = [];
+      try { savedSelection = JSON.parse(sessionStorage.getItem(selectionKey) || '[]'); } catch (error) { savedSelection = []; }
+      const selectedRecords = new Map();
+      if (Array.isArray(savedSelection)) savedSelection.forEach(function(item){
+        if (typeof item === 'string') selectedRecords.set(item, '');
+        else if (item && typeof item.stt === 'string') selectedRecords.set(item.stt, typeof item.name === 'string' ? item.name : '');
+      });
+      function saveSelection() {
+        try {
+          if (selectedRecords.size) sessionStorage.setItem(selectionKey, JSON.stringify(Array.from(selectedRecords, function(entry){ return {stt: entry[0], name: entry[1]}; })));
+          else sessionStorage.removeItem(selectionKey);
+        } catch (error) { console.warn('Không thể lưu lựa chọn hồ sơ', error); }
+      }
+      function renderSelectedRecords() {
+        const panel = document.getElementById('selected-panel');
+        const list = document.getElementById('selected-list');
+        const items = document.createDocumentFragment();
+        selectedRecords.forEach(function(name, stt){
+          const item = document.createElement('li');
+          const person = document.createElement('span');
+          person.className = 'selected-person';
+          person.textContent = name ? 'STT ' + stt + ' · ' + name : 'STT ' + stt;
+          const remove = document.createElement('button');
+          remove.type = 'button'; remove.textContent = 'Bỏ chọn';
+          remove.setAttribute('aria-label', 'Bỏ chọn hồ sơ ' + stt + (name ? ' ' + name : ''));
+          remove.addEventListener('click', function(){
+            selectedRecords.delete(stt);
+            rowCheckboxes.forEach(function(box){ if (box.value === stt) box.checked = false; });
+            saveSelection(); updateSelection();
+          });
+          item.append(person, remove);
+          items.appendChild(item);
+        });
+        list.replaceChildren(items);
+        panel.hidden = !selectedRecords.size;
+        document.getElementById('selected-total').textContent = selectedRecords.size;
+      }
+      function updateSelection() {
+        const count = selectedRecords.size;
+        document.getElementById('selected-count').textContent = count ? 'Đã chọn ' + count + ' hồ sơ' : 'Chưa chọn hồ sơ';
+        ['batch-btn', 'batch-excel-btn'].forEach(function (id) { const button = document.getElementById(id); if (button) button.disabled = !count; });
+        ['delete-btn', 'restore-btn'].forEach(function (id) { const button = document.getElementById(id); if (button) button.disabled = !count; });
+        document.getElementById('clear-selection').disabled = !count;
+        if (bulkMenu) { bulkMenu.setAttribute('aria-disabled', count ? 'false' : 'true'); if (!count) bulkMenu.open = false; }
+        document.getElementById('bulk-count').textContent = count;
+        const visibleSelected = rowCheckboxes.filter(function(box){ return box.checked; }).length;
+        selectAll.disabled = !rowCheckboxes.length;
+        selectAll.checked = !!rowCheckboxes.length && visibleSelected === rowCheckboxes.length;
+        selectAll.indeterminate = visibleSelected > 0 && visibleSelected < rowCheckboxes.length;
+        renderSelectedRecords();
+      }
+      rowCheckboxes.forEach(function(box){
+        box.checked = selectedRecords.has(box.value);
+        if (box.checked) selectedRecords.set(box.value, box.dataset.name || '');
+        box.addEventListener('change', function(){
+          if (box.checked) selectedRecords.set(box.value, box.dataset.name || '');
+          else selectedRecords.delete(box.value);
+          saveSelection(); updateSelection();
+        });
+      });
+      if (selectedRecords.size) saveSelection();
+      selectAll.addEventListener('change', function(){
+        rowCheckboxes.forEach(function(box){
+          box.checked = selectAll.checked;
+          if (box.checked) selectedRecords.set(box.value, box.dataset.name || '');
+          else selectedRecords.delete(box.value);
+        });
+        saveSelection(); updateSelection();
+      });
+      document.getElementById('clear-selection').addEventListener('click', function(){
+        selectedRecords.clear();
+        rowCheckboxes.forEach(function(box){ box.checked = false; });
+        saveSelection(); updateSelection();
+      });
+      batchForm.addEventListener('submit', function(){
+        batchForm.querySelectorAll('.saved-selection').forEach(function(input){ input.remove(); });
+        const visibleStt = new Set(rowCheckboxes.filter(function(box){ return box.checked; }).map(function(box){ return box.value; }));
+        selectedRecords.forEach(function(name, stt){
+          if (visibleStt.has(stt)) return;
+          const input = document.createElement('input');
+          input.type = 'hidden'; input.name = 'stt'; input.value = stt; input.className = 'saved-selection';
+          batchForm.appendChild(input);
+        });
+      });
+      updateSelection();
+      window.addEventListener('scroll', function(){ document.querySelectorAll('.row-menu[open]').forEach(function(o){ o.open = false; }); }, true);
+    </script>
+    <script>const currentSignature = {{ signature|tojson }}; setInterval(async () => { try { const response = await fetch({{ url_for('main.api_status')|tojson }}, {cache: 'no-store'}); const status = await response.json(); if (status.signature && currentSignature && status.signature !== currentSignature) window.location.reload(); } catch (error) { console.warn('Không thể kiểm tra thay đổi tệp Excel', error); } }, 5000);</script>
+  {% endif %}
+  </main>
+</body>
+</html>

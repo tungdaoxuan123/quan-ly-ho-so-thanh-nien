@@ -8,7 +8,7 @@ from openpyxl import Workbook, load_workbook
 
 import quan_ly_ho_so.app as app
 from quan_ly_ho_so.auth import create_user, set_auth_database_path
-from quan_ly_ho_so.audit import get_audit_logs
+from quan_ly_ho_so.services.audit import get_audit_logs
 from quan_ly_ho_so.workbook.cache import find_record, find_record_by_citizen_id
 
 
@@ -418,7 +418,7 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertIn("NGUYỄN VĂN AN", home.get_data(as_text=True))
 
     def test_page_bar_shows_a_window_of_pages_not_every_number(self):
-        from quan_ly_ho_so.web.templates import page_links
+        from quan_ly_ho_so.blueprints.helpers import page_links
 
         def numbers(page, pages):
             return [link[0] if link else "…" for link in page_links(page, pages, {"q": ""})["links"]]
@@ -464,7 +464,7 @@ class NewFeaturesTests(unittest.TestCase):
     def test_lan_certificate_covers_address_and_reissues_only_when_address_changes(self):
         import ipaddress
         from cryptography import x509
-        from quan_ly_ho_so.tls import lan_certificate
+        from quan_ly_ho_so.services.tls import lan_certificate
 
         directory = Path(self.temp_dir.name) / "HTTPS"
         cert_path, key_path = lan_certificate(directory, "192.168.1.69", "may-chu.local")
@@ -500,7 +500,7 @@ class NewFeaturesTests(unittest.TestCase):
         import ssl
         import threading
         from werkzeug.serving import make_server
-        from quan_ly_ho_so.tls import lan_certificate, lan_ssl_context
+        from quan_ly_ho_so.services.tls import lan_certificate, lan_ssl_context
 
         directory = Path(self.temp_dir.name) / "HTTPS"
         server = make_server("127.0.0.1", 0, app.app, threaded=True, ssl_context=lan_ssl_context(*lan_certificate(directory, "127.0.0.1", "may-chu.local")))
@@ -521,8 +521,9 @@ class NewFeaturesTests(unittest.TestCase):
 
     def test_ca_certificate_download_needs_no_login(self):
         client = app.app.test_client()
+        from quan_ly_ho_so.blueprints import main as main_bp
         https_dir = Path(self.temp_dir.name) / "HTTPS"
-        with mock.patch.object(app, "HTTPS_DIR", https_dir):
+        with mock.patch.object(main_bp, "HTTPS_DIR", https_dir):
             self.assertEqual(client.get("/chung-chi").status_code, 404)
             app.lan_certificate(https_dir, "192.168.1.69", "may-chu.local")
             resp = client.get("/chung-chi")

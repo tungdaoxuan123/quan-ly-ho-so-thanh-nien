@@ -587,7 +587,7 @@ class LiveFeatures(unittest.TestCase):
         self.admin.post(f"/admin/requests/{rid}/review", {"action": "reject"})
 
     def test_29_missing_templates_and_download_paths(self):
-        template = self.folder / "Mau_Ho_So_Thanh_Nien.docx"
+        template = self.folder / "resources" / "Mau_Ho_So_Thanh_Nien.docx"
         backup = template.with_suffix(".docx.test-backup")
         template.rename(backup)
         try:

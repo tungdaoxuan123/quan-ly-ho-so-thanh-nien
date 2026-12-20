@@ -25,6 +25,15 @@ def _is_api_request() -> bool:
     return "application/json" in accept and not request.path.startswith("/downloads")
 
 
+def _index_url() -> str:
+    for endpoint in ("main.index", "index"):
+        try:
+            return url_for(endpoint)
+        except Exception:
+            continue
+    return "/"
+
+
 def auth_required(
     func: Optional[Callable[..., Any]] = None,
     *,
@@ -68,7 +77,7 @@ def auth_required(
                 flash("Vui lòng đăng nhập để tiếp tục.", "error")
                 next_url = request.full_path if request.query_string else request.path
                 try:
-                    login_url = url_for("login", next=next_url)
+                    login_url = url_for("auth.login", next=next_url)
                 except Exception:
                     login_url = "/login"
                 return redirect(login_url)
@@ -79,18 +88,18 @@ def auth_required(
                     return jsonify({"error": "Unauthorized", "message": "Phiên làm việc không hợp lệ."}), 401
                 flash("Vui lòng đăng nhập để tiếp tục.", "error")
                 try:
-                    login_url = url_for("login")
+                    login_url = url_for("auth.login")
                 except Exception:
                     login_url = "/login"
                 return redirect(login_url)
 
             # 2. Enforce password change if required
-            force_endpoints = {"force_change_password", "force_change_password_post", "logout"}
+            force_endpoints = {"auth.force_change_password", "auth.force_change_password_post", "auth.logout"}
             if user.get("must_change_password") and request.endpoint not in force_endpoints:
                 if is_api:
                     return jsonify({"error": "Forbidden", "message": "Yêu cầu đổi mật khẩu mới trước khi tiếp tục."}), 403
                 try:
-                    force_url = url_for("force_change_password")
+                    force_url = url_for("auth.force_change_password")
                 except Exception:
                     force_url = "/force-change-password"
                 return redirect(force_url)
@@ -104,7 +113,7 @@ def auth_required(
                         flash("Chỉ Quản trị viên mới có quyền truy cập trang quản trị.", "error")
                     else:
                         flash(f"Chỉ người dùng có vai trò '{role}' mới có quyền truy cập.", "error")
-                    return redirect(url_for("index"))
+                    return redirect(_index_url())
 
             # 4. Enforce permission requirements (create, read, update, delete)
             req_perms: list[str] = []
@@ -128,7 +137,7 @@ def auth_required(
                         else:
                             actions = [PERMISSION_LABELS.get(p, p) for p in denied]
                             flash(f"Bạn không có quyền {' và '.join(actions)} dữ liệu hồ sơ.", "error")
-                        return redirect(url_for("index"))
+                        return redirect(_index_url())
                 else:
                     allowed = [p for p in req_perms if user.get(f"can_{p}")]
                     if not allowed:
@@ -136,7 +145,7 @@ def auth_required(
                             return jsonify({"error": "Forbidden", "message": f"Yêu cầu ít nhất một trong các quyền: {', '.join(req_perms)}"}), 403
                         actions = [PERMISSION_LABELS.get(p, p) for p in req_perms]
                         flash(f"Bạn cần quyền {' hoặc '.join(actions)} dữ liệu hồ sơ.", "error")
-                        return redirect(url_for("index"))
+                        return redirect(_index_url())
 
             return fn(*args, **kwargs)
 

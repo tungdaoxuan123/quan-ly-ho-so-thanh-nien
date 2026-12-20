@@ -7,7 +7,7 @@ from openpyxl import Workbook
 
 import quan_ly_ho_so.app as app
 from quan_ly_ho_so.auth import set_auth_database_path, create_user
-from quan_ly_ho_so.audit import get_audit_logs, get_audit_performers, log_action
+from quan_ly_ho_so.services.audit import get_audit_logs, get_audit_performers, log_action
 
 
 def create_sample_workbook(path):
@@ -105,7 +105,7 @@ class AuditLogFiltersTests(unittest.TestCase):
         log_action("staff_user", "delete", stt="3", record_name="LÊ VĂN CƯỜNG", details={"reason": "soft_delete"})
 
         # Override timestamps directly to test date filtering
-        from quan_ly_ho_so.audit import _audit_connection
+        from quan_ly_ho_so.services.audit import _audit_connection
         conn = _audit_connection()
         conn.execute("UPDATE audit_log SET timestamp = ? WHERE stt = '1'", (f"{yesterday_str}T10:00:00",))
         conn.execute("UPDATE audit_log SET timestamp = ? WHERE stt = '2'", (f"{today_str}T10:00:00",))

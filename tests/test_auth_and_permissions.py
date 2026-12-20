@@ -26,7 +26,7 @@ from quan_ly_ho_so.auth import (
     set_auth_database_path,
     update_user,
 )
-from quan_ly_ho_so.audit import get_audit_logs
+from quan_ly_ho_so.services.audit import get_audit_logs
 from tests.test_quan_ly_ho_so import create_test_workbook
 
 
@@ -413,7 +413,8 @@ class AuthAndPermissionsTests(unittest.TestCase):
             self.assertNotIn('action="/backup-excel"', home)
             csrf = re.search(r'name="csrf_token" value="([^"]+)"', home).group(1)
             before = app.state["workbook"]
-            with patch.object(app, "native_workbook_dialog") as dialog:
+            from quan_ly_ho_so.blueprints import main as main_bp
+            with patch.object(main_bp, "native_workbook_dialog") as dialog:
                 response = client.get("/choose", follow_redirects=True)
                 self.assertIn("Chỉ Quản trị viên", response.get_data(as_text=True))
                 dialog.assert_not_called()

@@ -14,10 +14,11 @@ def resource_dir():
 
 
 BASE_DIR = resource_dir()
+RESOURCES_DIR = BASE_DIR / "resources"
 UPLOAD_DIR = BASE_DIR / "uploads"
-TEMPLATE = BASE_DIR / "Mau_Ho_So_Thanh_Nien.docx"
-LIST_TEMPLATE = BASE_DIR / "Mau_Danh_Sach_Thanh_Nien.xlsx"
-DIEN_TEMPLATE_DIR = BASE_DIR / "template"
+TEMPLATE = RESOURCES_DIR / "Mau_Ho_So_Thanh_Nien.docx"
+LIST_TEMPLATE = RESOURCES_DIR / "Mau_Danh_Sach_Thanh_Nien.xlsx"
+DIEN_TEMPLATE_DIR = RESOURCES_DIR / "template"
 # Related paperwork (photos, PDFs, converted Word files), one folder per CCCD.
 DOCUMENT_DIR = BASE_DIR / "Tài liệu liên quan"
 # LAN-mode HTTPS: the local CA phones install (ca.pem) and the certificate it signs for this computer.
