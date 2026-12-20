@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Pins this machine's current LAN/Wi-Fi IP address so phones can keep using https://<IP>:3000.
+# Pins this machine's current LAN/Wi-Fi IP address so phones can keep using http://<IP>:3000.
 
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
@@ -24,7 +24,7 @@ case "$(uname -s)" in
         Set-DnsClientServerAddress -InterfaceIndex $index -ServerAddresses $gateway
         Write-Host "Da co dinh IP $ip tren $($config.InterfaceAlias)."
       }
-      Write-Host "Dien thoai vao bang: https://${ip}:3000"
+      Write-Host "Dien thoai vao bang: http://${ip}:3000"
     '
     echo "Neu sau nay doi sang wifi khac, chay scripts/reset_dhcp_ip.sh."
     ;;
@@ -44,7 +44,7 @@ case "$(uname -s)" in
     sudo nmcli con mod "$CON_NAME" ipv4.addresses "$IP_CIDR" ipv4.gateway "$GW" ipv4.dns "$GW" ipv4.method manual
     sudo nmcli con up "$CON_NAME"
     echo "Da co dinh IP ${IP_CIDR%/*} tren '$CON_NAME'."
-    echo "Dien thoai vao bang: https://${IP_CIDR%/*}:3000"
+    echo "Dien thoai vao bang: http://${IP_CIDR%/*}:3000"
     ;;
   *)
     echo "He dieu hanh $(uname -s) chua duoc ho tro tu dong. Hay giu IP tinh tren router." >&2

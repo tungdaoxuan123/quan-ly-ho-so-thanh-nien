@@ -80,7 +80,6 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
             "guest.guest_start_create",
             "guest.guest_save",
             "guest.guest_update_request",
-            "main.https_ca_certificate",
         }
         if request.endpoint in exempt_endpoints or request.endpoint is None:
             return None
@@ -88,7 +87,7 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
         if not user:
             if _is_api_request():
                 return jsonify({"error": "Unauthorized", "message": "Vui lòng đăng nhập để tiếp tục."}), 401
-            # The bare address (https://<máy>:3000) is what guests type: send them to the CCCD lookup, not the login form.
+            # The bare address (http://<máy>:3000) is what guests type: send them to the CCCD lookup, not the login form.
             if request.endpoint == "main.index" and request.method == "GET" and not request.query_string:
                 return redirect(url_for("guest.guest_lookup"))
             if request.method == "GET":

@@ -17,7 +17,7 @@ Chạy `bash scripts/run.sh` hoặc chạy lệnh sau:
 .\.venv\Scripts\python.exe run.py
 ```
 
-Trình duyệt sẽ mở tại `http://127.0.0.1:3000`.
+Máy chủ mặc định lắng nghe trên `0.0.0.0:3000` và tự mở trình duyệt tại địa chỉ IP mạng nội bộ `http://<IP-máy>:3000`.
 
 ## Tài khoản, phân quyền và dùng chung trong mạng nội bộ (LAN)
 
@@ -35,18 +35,11 @@ Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
 
-Bản `.exe` Windows mặc định lắng nghe trên `0.0.0.0` để các máy trong cùng mạng truy cập qua HTTPS. Mở `QuanLyHoSoThanhNien.exe`, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Trong thư mục mã nguồn, chạy `bash scripts/run_lan.sh` để bật chế độ LAN. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
+Ứng dụng mặc định lắng nghe trên `0.0.0.0:3000` (HTTP) để các máy trong cùng mạng truy cập. Mở `QuanLyHoSoThanhNien.exe` hoặc chạy `run.py` / `bash scripts/run_lan.sh`, rồi nhập địa chỉ dạng `http://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
 
 Nếu tài khoản quản trị vẫn dùng mật khẩu mặc định, ứng dụng sẽ hỏi đặt mật khẩu mới (ít nhất 8 ký tự) ngay trong cửa sổ dòng lệnh trước khi mở cho người khác. Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
-**Địa chỉ theo tên máy** có dạng `https://ten-may.local:3000`. Thiết bị nào không phân giải được tên `.local` thì dùng địa chỉ IP hiện ngay bên dưới.
-
-**HTTPS trong LAN:** chế độ LAN chạy `https://` (Chrome trên điện thoại hay tự chuyển sang https và không mở được http). Lần chạy đầu ứng dụng tự tạo chứng chỉ trong thư mục `HTTPS/` (không đưa lên git; `ca-key.pem` và `key.pem` là khóa bí mật, không gửi cho ai). Lần đầu mỗi thiết bị sẽ báo *kết nối không riêng tư*: bấm *Nâng cao* → *Tiếp tục*. Muốn hết hẳn cảnh báo, cài chứng chỉ một lần trên từng thiết bị — tải tại `https://192.168.x.x:3000/chung-chi`:
-
-- **iPhone:** mở địa chỉ trên bằng **Safari** → *Cho phép* tải hồ sơ → *Cài đặt* → *Đã tải về hồ sơ* → *Cài đặt*; rồi *Cài đặt* → *Cài đặt chung* → *Giới thiệu* → *Cài đặt tin cậy chứng nhận* → bật *Quan Ly Ho So - CA noi bo*. Chrome trên iPhone còn cần bật *Cài đặt* → *Chrome* → *Mạng cục bộ*.
-- **Android:** tải tệp `QuanLyHoSo-CA.crt`, rồi *Cài đặt* → *Bảo mật* → *Mã hóa và thông tin xác thực* → *Cài đặt chứng chỉ* → *Chứng chỉ CA* → chọn tệp vừa tải.
-
-Chứng chỉ này chỉ có hiệu lực cho địa chỉ mạng nội bộ, không dùng được để giả mạo trang web khác. Đổi địa chỉ IP thì ứng dụng tự cấp lại, không cần cài lại. Xóa thư mục `HTTPS/` thì phải cài lại trên mọi thiết bị.
+**Địa chỉ theo tên máy** có dạng `http://ten-may.local:3000`. Thiết bị nào không phân giải được tên `.local` thì dùng địa chỉ IP hiện ngay bên dưới.
 
 ### Máy Windows không có mạng (một nút bấm)
 
@@ -54,23 +47,22 @@ Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có s�
 
 1. Bấm chuột phải tệp ZIP → *Extract All*. Chép file Excel tổng vào máy.
 2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu ứng dụng hỏi đặt mật khẩu quản trị mới.
-3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `https://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chạy `bash scripts/open_firewall.sh` với quyền quản trị.
+3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `http://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chạy `bash scripts/open_firewall.sh` với quyền quản trị.
 
 **Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người — chọn một trong hai:
 
 - **Qua script:** chạy `bash scripts/set_static_ip.sh` (với quyền quản trị). Máy giữ luôn IP đang có và hiện địa chỉ cho điện thoại. Muốn bỏ (ví dụ mang máy sang wifi khác): chạy `bash scripts/reset_dhcp_ip.sh`. Lưu ý: router không biết IP này đã có chủ, nên hiếm khi có thể cấp trùng cho thiết bị khác; nếu bị trùng, dùng cách dưới.
 - **Giữ IP trên router (chắc chắn nhất):** vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
 
-Tên máy (`https://<tên-máy>.local:3000`, hiện trong cửa sổ ứng dụng) không đổi khi IP đổi và dùng được trên iPhone, máy tính; Chrome trên Android thường không tìm được tên `.local`, nên điện thoại Android dùng địa chỉ IP.
+Tên máy (`http://<tên-máy>.local:3000`, hiện trong cửa sổ ứng dụng) không đổi khi IP đổi và dùng được trên iPhone, máy tính; Chrome trên Android thường không tìm được tên `.local`, nên điện thoại Android dùng địa chỉ IP.
 
 ### Điện thoại Android: Chrome không vào được (trình duyệt khác vào được)
 
-Ứng dụng đã chạy https; khi Chrome báo *không thể truy cập trang web* thì điện thoại đang chặn Chrome, không phải do máy chủ. Thử nhanh: mở `http://192.168.1.1` (trang router) bằng Chrome — nếu cũng không vào được thì làm lần lượt:
+Khi Chrome báo *không thể truy cập trang web* thì điện thoại đang chặn Chrome hoặc tự chuyển sang dữ liệu di động. Thử nhanh: mở `http://192.168.1.1` (trang router) bằng Chrome — nếu cũng không vào được thì làm lần lượt:
 
 1. **Wifi không có internet:** Android thấy wifi không có mạng sẽ tự gửi dữ liệu qua 4G, nên không tới được máy trong wifi. Khi điện thoại báo *Wi-Fi không có kết nối Internet*, bấm vào → *Vẫn kết nối* / *Không hỏi lại*. Tắt *Tự động chuyển sang dữ liệu di động* (Samsung: *Cài đặt → Kết nối → Wi-Fi → ⋮ → Intelligent Wi-Fi*; máy khác: *Wi-Fi → Nâng cao*). Cách đơn giản nhất: **tắt dữ liệu di động** khi dùng ứng dụng.
 2. **Quyền mạng cục bộ của Chrome:** *Cài đặt → Ứng dụng → Chrome → Quyền* → cho phép *Thiết bị ở gần* / *Mạng cục bộ* (nếu có). Khi Chrome hỏi có cho truy cập thiết bị trong mạng cục bộ không, chọn *Cho phép*.
 3. **Chặn mạng theo ứng dụng** (Xiaomi, Oppo, Realme, Vivo…): *Cài đặt → Ứng dụng → Chrome → Dữ liệu di động & Wi-Fi* → cho phép Wi-Fi. Tắt VPN, trình chặn quảng cáo, và *Cài đặt → Mạng → DNS riêng tư* đặt về *Tắt/Tự động*.
-4. Mở được rồi mà Chrome báo *kết nối không riêng tư*: bấm *Nâng cao → Tiếp tục*, hoặc cài chứng chỉ tại `https://<địa chỉ máy>:3000/chung-chi` để hết cảnh báo.
 
 ### Đưa ra Internet (một nút)
 
@@ -119,7 +111,7 @@ Cơ sở dữ liệu SQLite `cache.sqlite3` và `settings.json` nằm trong thư
 
 ## Dành cho lập trình viên
 
-Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout theo chuẩn Flask): `__init__.py` (application factory `create_app()`), `app.py` (điểm khởi chạy CLI), `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `blueprints/` (các Flask Blueprint: `main`, `auth`, `admin`, `records`, `exports`, `guest`), `services/` (nghiệp vụ `approvals`, `attachments`, `audit`, `documents`, `security`, `throttle`, `tls`), `auth/` (xác thực & phân quyền), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra biểu mẫu), `word/` (tạo tệp Word), `templates/` (Jinja2 HTML), và `static/` (CSS). Các tệp mẫu Office nằm trong `resources/` và các script khởi chạy/đóng gói nằm trong `scripts/`. `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng.
+Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout theo chuẩn Flask): `__init__.py` (application factory `create_app()`), `app.py` (điểm khởi chạy CLI), `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `blueprints/` (các Flask Blueprint: `main`, `auth`, `admin`, `records`, `exports`, `guest`), `services/` (nghiệp vụ `approvals`, `attachments`, `audit`, `documents`, `security`, `throttle`), `auth/` (xác thực & phân quyền), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra biểu mẫu), `word/` (tạo tệp Word), `templates/` (Jinja2 HTML), và `static/` (CSS). Các tệp mẫu Office nằm trong `resources/` và các script khởi chạy/đóng gói nằm trong `scripts/`. `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng.
 
 Chạy bộ kiểm thử:
 

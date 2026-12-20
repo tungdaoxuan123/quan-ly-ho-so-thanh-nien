@@ -1,4 +1,4 @@
-"""Main dashboard, workbook management, downloads, and LAN CA certificate routes."""
+"""Main dashboard, workbook management, and download routes."""
 
 from __future__ import annotations
 
@@ -9,13 +9,11 @@ from pathlib import Path
 
 from flask import (
     Blueprint,
-    abort,
     flash,
     jsonify,
     redirect,
     render_template,
     request,
-    send_file,
     send_from_directory,
     url_for,
 )
@@ -30,7 +28,6 @@ from quan_ly_ho_so.blueprints.helpers import (
 )
 from quan_ly_ho_so.config import (
     FILTER_DB_COLUMNS,
-    HTTPS_DIR,
     MAX_RECORDS_PER_PAGE,
     QUARTER_CHOICES,
     SUPPORTED_SUFFIXES,
@@ -267,12 +264,3 @@ def download(filename):
         flash("Không tìm thấy thư mục chứa tệp Word đã tạo.", "error")
         return redirect(url_for("main.index"))
     return send_from_directory(output_dir, filename, as_attachment=True)
-
-
-@bp.get("/chung-chi")
-def https_ca_certificate():
-    """The LAN CA certificate, so a phone can install it once and stop showing the HTTPS warning."""
-    ca_path = HTTPS_DIR / "ca.pem"
-    if not ca_path.is_file():
-        abort(404)
-    return send_file(ca_path, mimetype="application/x-x509-ca-cert", as_attachment=True, download_name="QuanLyHoSo-CA.crt")

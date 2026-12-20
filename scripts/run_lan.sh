@@ -8,7 +8,7 @@ echo "Mo ung dung cho cac may khac trong cung mang noi bo (LAN)."
 echo "Moi nguoi phai dang nhap bang tai khoan do quan tri vien tao."
 echo "Quan tri vien phai doi mat khau mac dinh (admin123) truoc khi mo cho LAN."
 echo ""
-echo "Cua so ung dung se hien dia chi cho may khac (dang https://192.168.x.x:3000)."
+echo "Cua so ung dung se hien dia chi cho may khac (dang http://192.168.x.x:3000)."
 echo "Neu can mo cong tuong lua 3000, chay scripts/open_firewall.sh."
 echo ""
 

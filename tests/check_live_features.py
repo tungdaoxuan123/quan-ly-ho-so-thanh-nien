@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import shutil
 import socket
-import ssl
 import sqlite3
 import subprocess
 import sys
@@ -661,11 +660,11 @@ class LiveFeatures(unittest.TestCase):
         self.assertIn("đã thay đổi từ lúc xem trước", self.admin.post("/import/ca/confirm"))
         self.assertEqual(self.source.read_bytes(), before)
 
-    def test_36_packaged_https_and_silent_tls_client(self):
-        # With no host override, the Windows EXE must bind to every interface.
+    def test_36_packaged_lan_http_binding(self):
+        # With no host override, the Windows EXE must bind to every interface (0.0.0.0) over plain HTTP.
         # Connecting via a second loopback address verifies this without a second device.
         self.assertIn("Đã đổi mật khẩu", self.admin.post("/admin/change-password", {
-            "current_password": "admin123", "new_password": "LiveHttps123!", "confirm_password": "LiveHttps123!"},
+            "current_password": "admin123", "new_password": "LiveHttp123!", "confirm_password": "LiveHttp123!"},
             token=self.admin.token("/admin")))
         self.stop()
         del self.env["QLHS_HOST"]
@@ -673,29 +672,32 @@ class LiveFeatures(unittest.TestCase):
         cls.process = subprocess.Popen([str(self.folder / "QuanLyHoSoThanhNien.exe")], cwd=self.root,
                                        env=self.env, stdout=self.log, stderr=self.log,
                                        creationflags=subprocess.CREATE_NO_WINDOW)
-        silent = None
         try:
+            ready = False
             for _ in range(150):
-                self.assertIsNone(cls.process.poll(), "TLS server exited")
+                self.assertIsNone(cls.process.poll(), "HTTP server exited")
                 try:
-                    silent = socket.create_connection(("127.0.0.2", self.port), timeout=2)
-                    break
+                    with socket.create_connection(("127.0.0.2", self.port), timeout=2):
+                        ready = True
+                        break
                 except OSError:
                     time.sleep(0.1)
-            self.assertIsNotNone(silent, "TLS server failed to listen")
-            context = ssl.create_default_context(cafile=str(self.folder / "HTTPS" / "ca.pem"))
-            for path in ("/login", "/chung-chi"):
-                with socket.create_connection(("127.0.0.2", self.port), timeout=5) as plain:
-                    with context.wrap_socket(plain, server_hostname="localhost") as tls:
-                        tls.sendall(f"GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n".encode())
-                        response = http.client.HTTPResponse(tls)
-                        response.begin()
-                        self.assertEqual(response.status, 200)
-                        body = response.read()
-                        self.assertIn(b"BEGIN CERTIFICATE" if path == "/chung-chi" else b"csrf_token", body)
+            self.assertTrue(ready, "HTTP server failed to listen on 0.0.0.0")
+            self.assertFalse((self.folder / "HTTPS").exists())
+            conn = http.client.HTTPConnection("127.0.0.2", self.port, timeout=5)
+            try:
+                conn.request("GET", "/login")
+                response = conn.getresponse()
+                body = response.read()
+                self.assertEqual(response.status, 200)
+                self.assertIn(b"csrf_token", body)
+                conn.request("GET", "/chung-chi")
+                cert_resp = conn.getresponse()
+                cert_resp.read()
+                self.assertEqual(cert_resp.status, 404)
+            finally:
+                conn.close()
         finally:
-            if silent:
-                silent.close()
             self.stop()
             self.env["QLHS_HOST"] = "127.0.0.1"
             self.start()

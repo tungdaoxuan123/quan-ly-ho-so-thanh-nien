@@ -24,7 +24,6 @@ from quan_ly_ho_so.auth import (
 from quan_ly_ho_so.config import (
     DEFAULT_OUTPUT_NAME,
     FORM_GROUPS,
-    HTTPS_DIR,
     LIST_TEMPLATE,
     TEMPLATE,
 )
@@ -36,7 +35,6 @@ from quan_ly_ho_so.services.throttle import (
     guest_saves,
     login_failures,
 )
-from quan_ly_ho_so.services.tls import lan_certificate, lan_ssl_context
 from quan_ly_ho_so.state import state
 from quan_ly_ho_so.utils.text import fold
 from quan_ly_ho_so.workbook.cache import (
@@ -103,9 +101,7 @@ def main():
     if "--setup" in sys.argv[1:]:
         ensure_admin_password()
         return
-    # The Windows build serves the LAN by default. Source and tunnel launches default to loopback.
-    windows_build = sys.platform == "win32" and getattr(sys, "frozen", False)
-    default_host = "0.0.0.0" if windows_build and not online_mode() else "127.0.0.1"
+    default_host = "127.0.0.1" if online_mode() else "0.0.0.0"
     host = os.environ.get("QLHS_HOST") or os.environ.get("FLASK_RUN_HOST") or default_host
     port = int(os.environ.get("FLASK_RUN_PORT", "3000"))
     debug = os.environ.get("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
@@ -114,21 +110,18 @@ def main():
     if shared or online_mode():
         ensure_admin_password()
     load_saved_workbook()
-    # LAN mode serves https (Chrome on phones insists on it); online mode stays http because the tunnel adds https.
-    ssl_context = None
-    scheme = "http"
+    address = None
     if shared and not online_mode():
         address, hostname = lan_address(), lan_hostname()
-        ssl_context = lan_ssl_context(*lan_certificate(HTTPS_DIR, address, hostname))
-        scheme = "https"
-        app.config.update(SESSION_COOKIE_SECURE=True)
-        logging.info("Máy khác trong mạng nội bộ vào bằng: https://%s:%d (cần tài khoản đăng nhập)", hostname, port)
-        logging.info("Địa chỉ trên không đổi khi bật lại wifi. Nếu thiết bị không mở được thì dùng: https://%s:%d", address, port)
-        logging.info("Lần đầu trình duyệt báo 'không riêng tư': bấm Nâng cao -> Tiếp tục. Muốn hết cảnh báo, cài chứng chỉ tại https://%s:%d/chung-chi", hostname, port)
+        logging.info("Máy khác trong mạng nội bộ vào bằng: http://%s:%d (cần tài khoản đăng nhập)", hostname, port)
+        logging.info("Địa chỉ trên không đổi khi bật lại wifi. Nếu thiết bị không mở được thì dùng: http://%s:%d", address, port)
     if open_browser:
-        local_host = "127.0.0.1" if shared else host
-        threading.Timer(0.7, lambda: webbrowser.open(f"{scheme}://{local_host}:{port}")).start()
-    app.run(host=host, port=port, debug=debug, ssl_context=ssl_context)
+        if shared:
+            browser_host = address if address and not address.startswith("<") else "127.0.0.1"
+        else:
+            browser_host = host
+        threading.Timer(0.7, lambda: webbrowser.open(f"http://{browser_host}:{port}")).start()
+    app.run(host=host, port=port, debug=debug)
 
 
 if __name__ == "__main__":
