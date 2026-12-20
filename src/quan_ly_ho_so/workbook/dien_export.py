@@ -6,7 +6,7 @@ import re
 from openpyxl import load_workbook
 
 from quan_ly_ho_so.errors import WorkbookError
-from quan_ly_ho_so.utils.text import fold, normalized_header
+from quan_ly_ho_so.utils.text import fold, format_birth_name, normalized_header
 from quan_ly_ho_so.workbook.writer import copy_row_style
 
 # Each diện is reported on its own official form.
@@ -112,7 +112,7 @@ def cell_content(kind, record, header, position):
     if kind == DIEN_INDEX:
         return position
     if kind == NAME_AND_BIRTH:
-        return _stack(data.get("Tên khai sinh") or data.get("TÊN THƯỜNG DÙNG", ""), _birth_date(data))
+        return _stack(format_birth_name(data.get("Tên khai sinh") or data.get("TÊN THƯỜNG DÙNG", "")), _birth_date(data))
     if kind == JOB:
         return _stack(data.get("Nghề nghiệp", ""), data.get("Nơi làm việc, học tập", ""))
     if kind == ADDRESS:

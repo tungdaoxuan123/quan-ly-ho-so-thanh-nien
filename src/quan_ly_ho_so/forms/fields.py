@@ -4,7 +4,7 @@ import re
 
 from quan_ly_ho_so.config import FORM_GROUPS, LONG_TEXT_HEADERS, NUMERIC_HEADERS
 from quan_ly_ho_so.state import state
-from quan_ly_ho_so.utils.text import display_value, fold
+from quan_ly_ho_so.utils.text import fold, format_field_value
 from quan_ly_ho_so.workbook.cache import database_connection
 
 
@@ -42,7 +42,7 @@ def form_values(record=None):
     if record is None:
         return {definition["name"]: "" for definition in field_definitions()}
     return {
-        definition["name"]: display_value(record["data"].get(definition["header"]))
+        definition["name"]: format_field_value(definition["header"], record["data"].get(definition["header"]))
         for definition in field_definitions()
     }
 
@@ -51,12 +51,13 @@ def coerce_cell_value(header, raw):
     raw = raw.strip()
     if not raw:
         return None
+    formatted = format_field_value(header, raw)
     if header not in NUMERIC_HEADERS:
-        return raw
+        return formatted
     try:
-        number = float(raw)
+        number = float(formatted)
     except ValueError:
-        return raw
+        return formatted
     return int(number) if number.is_integer() else number
 
 

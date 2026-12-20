@@ -12,7 +12,7 @@ from openpyxl import load_workbook
 
 from quan_ly_ho_so.errors import StaleWorkbookError, WorkbookBusyError, WorkbookError
 from quan_ly_ho_so.state import state_lock
-from quan_ly_ho_so.utils.text import display_value, normalized_header
+from quan_ly_ho_so.utils.text import display_value, format_field_value, normalized_header
 from quan_ly_ho_so.workbook.cache import (
     file_signature,
     signature_token,
@@ -147,7 +147,11 @@ def save_person(path, sheet_name, updates, expected_signature, original_stt=None
             copy_row_style(sheet, last_row, target_row)
             updates[stt_column] = highest_stt + 1
 
+        headers_by_column = {column: header for header, column in headers.items()}
         for column, value in updates.items():
+            header = headers_by_column.get(column)
+            if header and isinstance(value, str):
+                value = format_field_value(header, value) or None
             sheet.cell(target_row, column).value = value
 
         if not display_value(sheet.cell(target_row, name_column).value):
@@ -190,6 +194,8 @@ def append_people(path, sheet_name, people, expected_signature, updates=()):
                 raise WorkbookError(f"Dòng {row} của Excel không còn là CCCD {citizen_id}. Hãy làm mới rồi chọn lại tệp CA.")
             for header, value in values.items():
                 if header in headers and header not in ("STT", "Căn cước"):
+                    if isinstance(value, str):
+                        value = format_field_value(header, value) or None
                     sheet.cell(row, headers[header]).value = value
 
         last_row, highest_stt = last_person_row(sheet, stt_column, name_column)
@@ -201,6 +207,8 @@ def append_people(path, sheet_name, people, expected_signature, updates=()):
             sheet.cell(row, stt_column).value = highest_stt + offset
             for header, value in person.items():
                 if header in headers and header != "STT":
+                    if isinstance(value, str):
+                        value = format_field_value(header, value) or None
                     sheet.cell(row, headers[header]).value = value
             if not display_value(sheet.cell(row, name_column).value):
                 raise WorkbookError("TÊN THƯỜNG DÙNG là thông tin bắt buộc.")

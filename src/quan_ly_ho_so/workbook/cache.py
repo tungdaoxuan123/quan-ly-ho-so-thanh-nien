@@ -13,7 +13,7 @@ from quan_ly_ho_so.config import CACHE_SEARCH_SCOPE, FILTER_DB_COLUMNS, SUPPORTE
 from quan_ly_ho_so.errors import StaleWorkbookError, WorkbookError
 from quan_ly_ho_so.forms.enums import NvqsStatus
 from quan_ly_ho_so.state import current_database_path, state
-from quan_ly_ho_so.utils.text import display_value, fold, normalized_header
+from quan_ly_ho_so.utils.text import display_value, fold, format_field_value, normalized_header
 
 
 def file_signature(path):
@@ -464,7 +464,7 @@ def sync_workbook_to_database(path):
             connection.execute("DELETE FROM records")
             for row_number, values in enumerate(sheet.iter_rows(min_row=3, values_only=True), start=3):
                 data = {
-                    header: display_value(values[column - 1] if column <= len(values) else None)
+                    header: format_field_value(header, values[column - 1] if column <= len(values) else None)
                     for header, column in headers.items()
                 }
                 stt = data.get("STT", "")

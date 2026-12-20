@@ -129,8 +129,8 @@ def parse_row(row, columns):
     name, values = _birth(lines_of(cell(NAME_AND_BIRTH)), notes)
     if not name:
         return None
-    values["Tên khai sinh"] = name
-    values["TÊN THƯỜNG DÙNG"] = name.upper()
+    values["Tên khai sinh"] = name.upper()
+    values["TÊN THƯỜNG DÙNG"] = name.title()
     citizen_id = normalized_citizen_id(cell(CITIZEN_ID))
     if citizen_id and not re.fullmatch(r"\d{12}", citizen_id):
         notes.append(f"CCCD không hợp lệ \"{display_value(cell(CITIZEN_ID))}\"")
@@ -174,8 +174,8 @@ def parse_flat_row(row, columns):
         # Two numbers in one cell, or a number Excel already rounded ("2.52207e+16"): not safe to match on.
         notes.append(f"CCCD không hợp lệ \"{display_value(cell('citizen_id'))}\"")
         citizen_id = ""
-    # The list writes names in capitals; the workbook keeps "Tên khai sinh" and parents' names capitalised by word.
-    values = {"Tên khai sinh": name.title(), "TÊN THƯỜNG DÙNG": name.upper(), "Căn cước": citizen_id}
+    # The workbook keeps "Tên khai sinh" in capitals and "TÊN THƯỜNG DÙNG" and parents' names capitalised by word.
+    values = {"Tên khai sinh": name.upper(), "TÊN THƯỜNG DÙNG": name.title(), "Căn cước": citizen_id}
     birth = cell("birth")
     if hasattr(birth, "year"):
         values["Ngày sinh"], values["Tháng sinh"], values["Năm sinh"] = birth.day, birth.month, birth.year

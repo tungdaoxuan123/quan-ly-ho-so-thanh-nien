@@ -66,7 +66,7 @@
       <div class="col">
         <h3 class="section">I. SƠ YẾU LÝ LỊCH</h3>
         <p class="line">Họ, chữ đệm và tên khai sinh (viết chữ in hoa): {{ f(doc.birth_name, "upper") }}</p>
-        <p class="line">Họ, chữ đệm và tên thường dùng: {{ f(doc.common_name) }}</p>
+        <p class="line">Họ, chữ đệm và tên thường dùng: {{ f(doc.common_name, "title-case") }}</p>
         <p class="line">Sinh ngày: {{ f(doc.birth_day) }} tháng: {{ f(doc.birth_month) }} năm: {{ f(doc.birth_year) }} &nbsp; Giới tính (nam, nữ): <span class="manual"></span></p>
         <p class="line">Số thẻ căn cước/CCCD: {{ f(doc.citizen_id) }}</p>
         <p class="line">Nơi đăng ký khai sinh: {{ f(doc.birthplace) }}</p>
@@ -92,7 +92,7 @@
         <p class="line">Nghề nghiệp: {{ f(doc.spouse_occupation) }} &nbsp; Bản thân đã có: {{ f(doc.spouse_children) }} con</p>
         <p class="line">Cha mẹ có {{ f(doc.sibling_count) }} người con, {{ f(doc.brother_count) }} trai, {{ f(doc.sister_count) }} gái; bản thân là con thứ: {{ f(doc.birth_order) }}</p>
 
-        <div class="signature-row"><div class="signature-box"><p class="bold">NGƯỜI KHAI</p><p class="muted">(Ký ghi rõ họ tên)</p><div class="signature-gap"></div>{{ f(doc.common_name) }}</div></div>
+        <div class="signature-row"><div class="signature-box"><p class="bold">NGƯỜI KHAI</p><p class="muted">(Ký ghi rõ họ tên)</p><div class="signature-gap"></div>{{ f(doc.common_name, "title-case") }}</div></div>
       </div>
 
       <div class="col">
@@ -155,14 +155,22 @@
         const width = ctx.measureText(text).width;
         input.style.width = Math.max(width + 16, 110) + 'px';
       };
+      const formatName = (input) => {
+        if (input.readOnly) return;
+        if (input.classList.contains('upper')) input.value = input.value.toLocaleUpperCase('vi-VN');
+        else if (input.classList.contains('title-case')) input.value = input.value.toLocaleLowerCase('vi-VN').replace(/(^|[\s\-'’])(\p{L})/gu, (_, sep, ch) => sep + ch.toLocaleUpperCase('vi-VN'));
+      };
+      const syncMirrors = (el) => {
+        resize(el);
+        document.querySelectorAll(`[name="${CSS.escape(el.name)}"]`).forEach((mirror) => {
+          if (mirror !== el) { mirror.value = el.value; resize(mirror); }
+        });
+      };
       document.querySelectorAll('input.f[name], .grid input[name], .grid textarea[name]').forEach((el) => {
         resize(el);
-        el.addEventListener('input', () => {
-          resize(el);
-          document.querySelectorAll(`[name="${CSS.escape(el.name)}"]`).forEach((mirror) => {
-            if (mirror !== el) { mirror.value = el.value; resize(mirror); }
-          });
-        });
+        el.addEventListener('input', () => syncMirrors(el));
+        el.addEventListener('change', () => { formatName(el); syncMirrors(el); });
+        el.addEventListener('blur', () => { formatName(el); syncMirrors(el); });
       });
     })();
   </script>

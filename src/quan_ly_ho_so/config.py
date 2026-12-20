@@ -25,7 +25,7 @@ DEFAULT_OUTPUT_NAME = "Hồ sơ thanh niên đã tạo"
 MAX_RECORDS_PER_PAGE = 50
 # A per-diện export covers the whole workbook, not one page of it.
 MAX_EXPORT_RECORDS = 100000
-CACHE_SEARCH_SCOPE = "identity-v3"
+CACHE_SEARCH_SCOPE = "identity-v4"
 SUPPORTED_SUFFIXES = {".xlsx", ".xlsm"}
 # Sentinel for the "Diện" filter, since an empty value already means "no filter".
 UNSET_DIEN_FILTER = "__none__"

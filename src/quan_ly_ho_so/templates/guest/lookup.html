@@ -217,7 +217,7 @@
           {% if field.input_type == 'textarea' %}
           <textarea name="{{ field.name }}" {% if field.name == cccd_field_name %}readonly{% endif %}>{{ values.get(field.name, '') }}</textarea>
           {% else %}
-          <input type="{{ field.input_type }}" name="{{ field.name }}"{% if field.header == 'Căn cước' %} maxlength="12" inputmode="numeric"{% endif %} value="{{ values.get(field.name, '') }}" {% if field.required %}required{% endif %} {% if field.name == cccd_field_name %}readonly{% endif %}>
+          <input type="{{ field.input_type }}" name="{{ field.name }}"{% if field.header == 'Căn cước' %} maxlength="12" inputmode="numeric"{% elif field.header == 'Tên khai sinh' %} data-format="upper" style="text-transform: uppercase"{% elif field.header == 'TÊN THƯỜNG DÙNG' %} data-format="title"{% endif %} value="{{ values.get(field.name, '') }}" {% if field.required %}required{% endif %} {% if field.name == cccd_field_name %}readonly{% endif %}>
           {% endif %}
         </label>
         {% endfor %}
@@ -233,4 +233,17 @@
     </div>
   </form>
   {% endif %}
+  <script>
+    (function () {
+      function formatNameInput(el) {
+        if (el.readOnly) return;
+        if (el.dataset.format === 'upper') el.value = el.value.toLocaleUpperCase('vi-VN');
+        else if (el.dataset.format === 'title') el.value = el.value.toLocaleLowerCase('vi-VN').replace(/(^|[\s\-'’])(\p{L})/gu, function (_, sep, ch) { return sep + ch.toLocaleUpperCase('vi-VN'); });
+      }
+      document.querySelectorAll('input[data-format]').forEach(function (el) {
+        el.addEventListener('change', function () { formatNameInput(el); });
+        el.addEventListener('blur', function () { formatNameInput(el); });
+      });
+    })();
+  </script>
 {% endblock %}

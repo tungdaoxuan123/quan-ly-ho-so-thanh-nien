@@ -370,7 +370,7 @@ class ProfileApprovalsWorkflowTests(unittest.TestCase):
         self.assertIn("Nghề nghiệp", change_fields)
 
         # The submitted data stored in the request must retain the original identity values
-        self.assertEqual(pending["submitted_data"]["TÊN THƯỜNG DÙNG"], "NGUYỄN VĂN AN")
+        self.assertEqual(pending["submitted_data"]["TÊN THƯỜNG DÙNG"], "Nguyễn Văn An")
         self.assertEqual(str(pending["submitted_data"]["Năm sinh"]), "2005")
 
     def test_temporary_lockout_spam_prevention(self):

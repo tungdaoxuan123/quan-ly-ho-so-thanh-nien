@@ -80,7 +80,7 @@ def main():
                 body = (f'--{boundary}\r\nContent-Disposition: form-data; name="csrf_token"\r\n\r\n{token}\r\n'
                         f'--{boundary}\r\nContent-Disposition: form-data; name="workbook"; filename="records.xlsx"\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n').encode() + fixture.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
                 with request("/load", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"}) as response:
-                    assert "NGUYỄN VĂN AN" in response.read().decode()
+                    assert "Nguyễn Văn An" in response.read().decode()
                 checks.append("Admin login and Excel multipart upload")
                 for path in ("/", "/?q=nguyen", "/?birth_year=2005", "/person/new", "/person/1/edit", "/person/1/preview", "/profile", "/admin", "/admin/approvals", "/audit-log", "/api/status"):
                     page(path)
@@ -88,7 +88,7 @@ def main():
                 with request("/bulk/khu-pho", {"csrf_token": token, "stt": "1", "bulk_quarter": "Khu phố 7"}) as response:
                     response.read()
                 filtered = page("/?quarter=" + urllib.parse.quote("Khu phố 7"))
-                assert "NGUYỄN VĂN AN" in filtered and "TRẦN THỊ BÌNH" not in filtered
+                assert "Nguyễn Văn An" in filtered and "Trần Thị Bình" not in filtered
                 checks.append("Quarter filter returns only matching profiles")
                 with request("/generate/1", {"csrf_token": csrf(page("/person/1/edit"))}) as response:
                     output = response.read()
@@ -98,7 +98,7 @@ def main():
                     doc = Document(io.BytesIO(output))
                     name = next(p for p in doc.paragraphs if p.text.startswith("Họ, chữ đệm và tên thường dùng:"))
                     assert not name.runs[0].bold
-                    assert any(run.bold and run.text == "NGUYỄN VĂN AN" for run in name.runs)
+                    assert any(run.bold and run.text == "Nguyễn Văn An" for run in name.runs)
                 checks.append("Real Word export with bold values from bundled template")
                 before = (folder / "uploads" / "records.xlsx").read_bytes()
                 with request("/person/save", {"csrf_token": "invalid"}) as response:

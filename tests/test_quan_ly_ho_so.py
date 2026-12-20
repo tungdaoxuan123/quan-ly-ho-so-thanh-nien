@@ -361,15 +361,15 @@ class QuanLyHoSoTests(unittest.TestCase):
             self.assertIn("Thêm 2 mới và cập nhật 1 người", preview)
             # The person already held (matched by CCCD) is shown with what would change, old -> new.
             update_section = preview.split("Sẽ được cập nhật theo file CA")[1].split("</details>")[0]
-            self.assertIn("TÊN THƯỜNG DÙNG: <s>NGUYỄN VĂN AN</s> → <strong>TRẦN ĐÃ CÓ</strong>", update_section)
+            self.assertIn("TÊN THƯỜNG DÙNG: <s>Nguyễn Văn An</s> → <strong>Trần Đã Có</strong>", update_section)
             self.assertIn("Khu phố: <strong>Khu phố 8</strong>", update_section)
             # Two of the three people already in Excel are not in the file: listed in the preview, no popup.
             self.assertNotIn('id="missing-ca-dialog"', preview)
             self.assertIn("2 người trong Excel tổng không có trong file CA", preview)
             missing_section = preview.split("không có trong file CA (2)")[1].split("</details>")[0]
-            self.assertIn("TRẦN THỊ BÌNH", missing_section)
-            self.assertIn("PHAN TRẦN GIA HUY", missing_section)
-            self.assertNotIn("NGUYỄN VĂN AN", missing_section)
+            self.assertIn("Trần Thị Bình", missing_section)
+            self.assertIn("Phan Trần Gia Huy", missing_section)
+            self.assertNotIn("Nguyễn Văn An", missing_section)
             self.assertEqual(app.query_records("", {}, limit=50, offset=0)[1], 3)
             self.assertEqual(list(self.workbook_path.parent.glob("records.backup-*.xlsx")), [])
             client.post("/import/ca/cancel", data={"csrf_token": csrf})
@@ -393,8 +393,8 @@ class QuanLyHoSoTests(unittest.TestCase):
         self.assertEqual(app.query_records("", {}, limit=50, offset=0)[1], 5)
         added = app.query_records("", {"created_from": "2000-01-01"}, limit=50, offset=0)[0][-2:]
         first, second = added
-        self.assertEqual((first["stt"], first["name"], first["citizen_id"], first["quarter"]), ("4", "LÊ VĂN MỚI", "079202000111", "Khu phố 7"))
-        self.assertEqual(first["data"]["Tên khai sinh"], "Lê Văn Mới")
+        self.assertEqual((first["stt"], first["name"], first["citizen_id"], first["quarter"]), ("4", "Lê Văn Mới", "079202000111", "Khu phố 7"))
+        self.assertEqual(first["data"]["Tên khai sinh"], "LÊ VĂN MỚI")
         self.assertEqual((first["data"]["Ngày sinh"], first["data"]["Tháng sinh"], first["data"]["Năm sinh"]), ("2", "11", "2002"))
         self.assertEqual((first["data"]["Nghề nghiệp"], first["data"]["Nơi làm việc, học tập"]), ("Thợ hàn", "Công ty A"))
         self.assertEqual((first["data"]["Thường trú"], first["data"]["Nơi ở hiện nay"]), ("1 Phố A, KP 1", "2 Phố B"))
@@ -404,10 +404,10 @@ class QuanLyHoSoTests(unittest.TestCase):
         # A single parent line cannot be told apart, so it stays as written instead of being guessed.
         self.assertEqual(second["data"].get("Tên cha", ""), "")
         self.assertIn("Phạm Một Mình 1960,", second["data"].get(OTHER_INFO, ""))
-        self.assertEqual(app.find_record("2")["name"], "TRẦN THỊ BÌNH")  # not in the file: untouched
+        self.assertEqual(app.find_record("2")["name"], "Trần Thị Bình")  # not in the file: untouched
         # The person in the file was brought up to date; a blank cell in the file erased nothing.
         updated = app.find_record("1")
-        self.assertEqual(updated["name"], "TRẦN ĐÃ CÓ")
+        self.assertEqual(updated["name"], "Trần Đã Có")
         self.assertEqual((updated["data"]["Dân tộc"], updated["data"]["Tôn giáo"]), ("Kinh", "Không"))
         self.assertEqual(updated["data"]["Nghề nghiệp"], job_before)
         self.assertEqual(updated["quarter"], "Khu phố 8")
@@ -512,7 +512,7 @@ class QuanLyHoSoTests(unittest.TestCase):
         workbook.close()
 
         self.assertTrue(app.refresh_state())
-        self.assertEqual(app.find_record("1")["name"], "UPDATED OUTSIDE APP")
+        self.assertEqual(app.find_record("1")["name"], "Updated Outside App")
 
     def test_failed_sync_keeps_previous_sqlite_data(self):
         self.workbook_path.write_bytes(b"not an Excel workbook")
@@ -537,8 +537,8 @@ class QuanLyHoSoTests(unittest.TestCase):
         self.assertEqual(list(self.workbook_path.parent.glob("records.backup-*.xlsx")), [])
         workbook = load_workbook(self.workbook_path, read_only=True, data_only=False)
         sheet = workbook.active
-        self.assertEqual(sheet.cell(3, name_column).value, "EDITED TEST")
-        self.assertEqual(sheet.cell(6, name_column).value, "ADDED TEST")
+        self.assertEqual(sheet.cell(3, name_column).value, "Edited Test")
+        self.assertEqual(sheet.cell(6, name_column).value, "Added Test")
         self.assertEqual(sheet.cell(6, app.state["headers"]["STT"]).value, 4)
         self.assertEqual(sheet.max_column, self.header_count)
         workbook.close()
@@ -604,10 +604,12 @@ class QuanLyHoSoTests(unittest.TestCase):
         first, _ = build_document(self.workbook_path, app.state["sheet"], 3, TEMPLATE)
         second, _ = build_document(self.workbook_path, app.state["sheet"], 4, TEMPLATE)
         for doc in (first, combine_booklet([first, second], TEMPLATE)):
+            birth_name = next(p for p in doc.paragraphs if p.text.startswith("Họ, chữ đệm và tên khai sinh"))
+            self.assertIn("NGUYỄN VĂN AN", birth_name.text)
             common_name = next(p for p in doc.paragraphs if p.text.startswith("Họ, chữ đệm và tên thường dùng:"))
-            self.assertTrue(common_name.text.startswith("Họ, chữ đệm và tên thường dùng: NGUYỄN VĂN AN"))
+            self.assertTrue(common_name.text.startswith("Họ, chữ đệm và tên thường dùng: Nguyễn Văn An"))
             self.assertFalse(common_name.runs[0].bold)
-            self.assertTrue(any(run.bold and run.text == "NGUYỄN VĂN AN" for run in common_name.runs))
+            self.assertTrue(any(run.bold and run.text == "Nguyễn Văn An" for run in common_name.runs))
             birth = next(p for p in doc.paragraphs if p.text.startswith("Sinh ngày:") and "2005" in p.text)
             self.assertTrue(any(run.bold and run.text == "2005" for run in birth.runs))
             self.assertTrue(any("Giới tính" in run.text and not run.bold for run in birth.runs))
@@ -628,7 +630,7 @@ class QuanLyHoSoTests(unittest.TestCase):
 
             response = client.get("/")
             self.assertEqual(response.status_code, 200)
-            self.assertIn(b"PHAN TR", response.data)
+            self.assertIn("Phan Trần Gia Huy".encode("utf-8"), response.data)
             page = response.get_data(as_text=True)
             self.assertIn("Tìm kiếm hồ sơ", page)
             self.assertIn("Bộ lọc nâng cao", page)
@@ -655,6 +657,64 @@ class QuanLyHoSoTests(unittest.TestCase):
         self.assertTrue(first.is_file())
         self.assertTrue(second.is_file())
         self.assertNotEqual(first, second)
+
+    def test_name_casing_rules_across_cache_save_and_exports(self):
+        from quan_ly_ho_so.workbook.dien_export import build_dien_workbook
+        from quan_ly_ho_so.workbook.list_export import build_list_workbook
+
+        # Existing workbook rows are normalized on sync: Tên khai sinh -> UPPER, TÊN THƯỜNG DÙNG -> Title Case.
+        record = app.find_record("1")
+        self.assertEqual(record["name"], "Nguyễn Văn An")
+        self.assertEqual(record["data"]["TÊN THƯỜNG DÙNG"], "Nguyễn Văn An")
+        self.assertEqual(record["data"]["Tên khai sinh"], "NGUYỄN VĂN AN")
+
+        # Saving mixed/lowercase/uppercase inputs normalizes both in Excel and in cache.
+        client = self.admin_client()
+        with client:
+            form_html = client.get("/person/new").get_data(as_text=True)
+            self.assertIn('data-format="upper"', form_html)
+            self.assertIn('data-format="title"', form_html)
+            csrf = re.search(r'name="csrf_token" value="([^"]+)"', form_html).group(1)
+            signature = re.search(r'name="signature" value="([^"]*)"', form_html).group(1)
+            common_col = app.state["headers"]["TÊN THƯỜNG DÙNG"]
+            birth_col = app.state["headers"]["Tên khai sinh"]
+            cccd_col = app.state["headers"]["Căn cước"]
+            resp = client.post(
+                "/person/save",
+                data={
+                    "csrf_token": csrf,
+                    "signature": signature,
+                    f"column_{common_col}": "nguyễn ĐỨC huy",
+                    f"column_{birth_col}": "nguyễn đức huy",
+                    f"column_{cccd_col}": "001206000099",
+                },
+                follow_redirects=False,
+            )
+            self.assertEqual(resp.status_code, 302)
+
+        saved_record = app.find_record("4")
+        self.assertEqual(saved_record["name"], "Nguyễn Đức Huy")
+        self.assertEqual(saved_record["data"]["TÊN THƯỜNG DÙNG"], "Nguyễn Đức Huy")
+        self.assertEqual(saved_record["data"]["Tên khai sinh"], "NGUYỄN ĐỨC HUY")
+
+        wb = load_workbook(self.workbook_path, read_only=True, data_only=False)
+        try:
+            sheet = wb.active
+            self.assertEqual(sheet.cell(6, common_col).value, "Nguyễn Đức Huy")
+            self.assertEqual(sheet.cell(6, birth_col).value, "NGUYỄN ĐỨC HUY")
+        finally:
+            wb.close()
+
+        # List export and Diện export preserve the rules.
+        list_sheet = build_list_workbook([saved_record], app.LIST_TEMPLATE).active
+        list_headers = {cell.value: cell.column for cell in list_sheet[1] if cell.value}
+        self.assertEqual(list_sheet.cell(2, list_headers["TÊN THƯỜNG DÙNG"]).value, "Nguyễn Đức Huy")
+        self.assertEqual(list_sheet.cell(2, list_headers["Tên khai sinh"]).value, "NGUYỄN ĐỨC HUY")
+
+        from quan_ly_ho_so.config import DIEN_TEMPLATE_DIR
+        dien_template = DIEN_TEMPLATE_DIR / "Mau_Dan_Quan.xlsx"
+        dien_sheet = build_dien_workbook([saved_record], dien_template).active
+        self.assertIn("NGUYỄN ĐỨC HUY", str(list(dien_sheet.values)))
 
 
 

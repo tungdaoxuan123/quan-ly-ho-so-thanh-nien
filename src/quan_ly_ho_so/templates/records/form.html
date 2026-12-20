@@ -37,7 +37,7 @@
 {% if message %}<p class="notice">{{ message }}</p>{% endif %}{% if errors %}<div class="notice error"><strong>Chưa thể lưu hồ sơ:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
 <form class="record" action="{{ url_for('records.save_person_route') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="original_stt" value="{{ original_stt }}"><input type="hidden" name="signature" value="{{ signature }}"><input type="hidden" name="view" value="form">
   <div class="status-card"><label>Diện (nghĩa vụ quân sự)<select name="nvqs_type" {% if read_only %}disabled{% endif %}><option value="">&lt;chưa có&gt;</option>{% for code, text in nvqs_options %}<option value="{{ code }}" {% if nvqs_type == code %}selected{% endif %}>{{ text }}</option>{% endfor %}</select></label><p class="hint">Diện được lưu cùng hồ sơ trong cơ sở dữ liệu của ứng dụng.</p></div>
-  {% for section in sections %}<details class="section-card" {% if section.name in open_sections %}open{% endif %}><summary><span>{{ section.name }}</span><span class="field-count">{{ section.fields|length }} trường</span></summary><div class="section-body"><div class="grid">{% for field in section.fields %}<label class="{{ 'wide' if field.input_type == 'textarea' else '' }}"><span>{{ field.label }}{% if field.required %} <span class="required">*</span>{% endif %}</span>{% if field.input_type == 'textarea' %}<textarea name="{{ field.name }}" {% if read_only %}readonly{% endif %}>{{ values.get(field.name, '') }}</textarea>{% else %}<input type="{{ field.input_type }}" name="{{ field.name }}"{% if field.header == 'Căn cước' %} maxlength="12" inputmode="numeric"{% endif %} value="{{ values.get(field.name, '') }}" {% if field.required %}required{% endif %} {% if read_only %}readonly{% endif %}>{% endif %}</label>{% endfor %}</div></div></details>{% endfor %}
+  {% for section in sections %}<details class="section-card" {% if section.name in open_sections %}open{% endif %}><summary><span>{{ section.name }}</span><span class="field-count">{{ section.fields|length }} trường</span></summary><div class="section-body"><div class="grid">{% for field in section.fields %}<label class="{{ 'wide' if field.input_type == 'textarea' else '' }}"><span>{{ field.label }}{% if field.required %} <span class="required">*</span>{% endif %}</span>{% if field.input_type == 'textarea' %}<textarea name="{{ field.name }}" {% if read_only %}readonly{% endif %}>{{ values.get(field.name, '') }}</textarea>{% else %}<input type="{{ field.input_type }}" name="{{ field.name }}"{% if field.header == 'Căn cước' %} maxlength="12" inputmode="numeric"{% elif field.header == 'Tên khai sinh' %} data-format="upper" style="text-transform: uppercase"{% elif field.header == 'TÊN THƯỜNG DÙNG' %} data-format="title"{% endif %} value="{{ values.get(field.name, '') }}" {% if field.required %}required{% endif %} {% if read_only %}readonly{% endif %}>{% endif %}</label>{% endfor %}</div></div></details>{% endfor %}
   <details class="section-card" {% if open_documents %}open{% endif %}><summary><span>Hồ sơ liên quan</span><span class="field-count">{{ documents|length + attachments|length }} tệp</span></summary><div class="section-body">
     {% if not original_stt %}
       <p class="doc-empty">Hãy lưu hồ sơ trước, sau đó mở lại để thêm tài liệu liên quan.</p>
@@ -69,6 +69,15 @@
     });
     viewer.addEventListener('click', function (event) { if (event.target === viewer || event.target.classList.contains('viewer-body')) viewer.close(); });
     viewer.addEventListener('close', function () { image.removeAttribute('src'); });
+    function formatNameInput(el) {
+      if (el.readOnly) return;
+      if (el.dataset.format === 'upper') el.value = el.value.toLocaleUpperCase('vi-VN');
+      else if (el.dataset.format === 'title') el.value = el.value.toLocaleLowerCase('vi-VN').replace(/(^|[\s\-'’])(\p{L})/gu, function (_, sep, ch) { return sep + ch.toLocaleUpperCase('vi-VN'); });
+    }
+    document.querySelectorAll('input[data-format]').forEach(function (el) {
+      el.addEventListener('change', function () { formatNameInput(el); });
+      el.addEventListener('blur', function () { formatNameInput(el); });
+    });
   })();
 </script>
 {% endblock %}

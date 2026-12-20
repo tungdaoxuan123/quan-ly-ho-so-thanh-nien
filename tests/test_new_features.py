@@ -140,7 +140,7 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertEqual(audit_resp.status_code, 200)
         self.assertIn("Nhật ký hoạt động", audit_resp.get_data(as_text=True))
         self.assertIn("Cập nhật", audit_resp.get_data(as_text=True))
-        self.assertIn("TRẦN THỊ BÌNH (ĐÃ SỬA)", audit_resp.get_data(as_text=True))
+        self.assertIn("Trần Thị Bình (Đã Sửa)", audit_resp.get_data(as_text=True))
 
         # 3. Check home page action dropdown button and row-level audit log link
         home_resp = client.get("/")
@@ -153,7 +153,7 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertEqual(stt_resp.status_code, 200)
         stt_html = stt_resp.get_data(as_text=True)
         self.assertIn("Lịch sử thao tác cho riêng hồ sơ STT 2", stt_html)
-        self.assertIn("TRẦN THỊ BÌNH (ĐÃ SỬA)", stt_html)
+        self.assertIn("Trần Thị Bình (Đã Sửa)", stt_html)
 
         # Filtering for nonexistent STT returns 0 records
         empty_stt_resp = client.get("/admin/audit-log?stt=999999")
@@ -177,7 +177,7 @@ class NewFeaturesTests(unittest.TestCase):
         existing_html = resp_existing.get_data(as_text=True)
         self.assertIn("Hồ sơ đã tồn tại", existing_html)
         self.assertIn("Kiểm tra thông tin và liên hệ admin nếu cần sửa đổi", existing_html)
-        self.assertIn("NGUYỄN VĂN AN", existing_html)
+        self.assertIn("Nguyễn Văn An", existing_html)
         self.assertIn("readonly", existing_html)
 
         # 3. Lookup non-existing CCCD -> asked first, no form yet
@@ -219,13 +219,13 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertEqual(save_resp.status_code, 200)
         save_html = save_resp.get_data(as_text=True)
         self.assertIn("Đã tạo hồ sơ thành công", save_html)
-        self.assertIn("HOÀNG GIA BẢO", save_html)
+        self.assertIn("Hoàng Gia Bảo", save_html)
         self.assertIn("Kiểm tra thông tin và liên hệ admin nếu cần sửa đổi", save_html)
 
         # Verify record exists in cache
         record = find_record_by_citizen_id("001209999999")
         self.assertIsNotNone(record)
-        self.assertEqual(record["name"], "HOÀNG GIA BẢO")
+        self.assertEqual(record["name"], "Hoàng Gia Bảo")
 
 
     def _login_attempt(self, client, password, **kwargs):
@@ -328,8 +328,8 @@ class NewFeaturesTests(unittest.TestCase):
 
         huy, hai, ba = read_ca_file(content.getvalue())
         self.assertEqual((huy["citizen_id"], huy["quarter"], huy["notes"]), ("015208004933", "Khu phố 29", []))
-        self.assertEqual(huy["values"]["Tên khai sinh"], "Nguyễn Đức Huy")
-        self.assertEqual(huy["values"]["TÊN THƯỜNG DÙNG"], "NGUYỄN ĐỨC HUY")
+        self.assertEqual(huy["values"]["Tên khai sinh"], "NGUYỄN ĐỨC HUY")
+        self.assertEqual(huy["values"]["TÊN THƯỜNG DÙNG"], "Nguyễn Đức Huy")
         self.assertEqual([huy["values"][h] for h in ("Ngày sinh", "Tháng sinh", "Năm sinh")], [13, 11, 2008])
         self.assertEqual((huy["values"]["Thường trú"], huy["values"]["Nơi ở hiện nay"]), ("2.06 Lô A, khu phố 29, Phường Hạnh Thông", "12 Phố B"))
         self.assertEqual((huy["values"]["Tên cha"], huy["values"]["Tên mẹ"]), ("Nguyễn Đức Nam", "Đoàn Thị Kim Quyên"))
@@ -344,7 +344,7 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertEqual(len(ba["notes"]), 2)  # broken CCCD, and Khu phố 83 does not exist
 
         # On an update, notes go below what is held (health notes, phone numbers stay), and only once.
-        record = {"data": {NOTE_HEADER: "Cao 1m70", OTHER_INFO: "SĐT 0901", "Tên khai sinh": "Nguyễn Đức Huy"}, "quarter": "Khu phố 29"}
+        record = {"data": {NOTE_HEADER: "Cao 1m70", OTHER_INFO: "SĐT 0901", "Tên khai sinh": "NGUYỄN ĐỨC HUY"}, "quarter": "Khu phố 29"}
         changes = {change["header"]: change["new"] for change in changes_for(huy, record)}
         self.assertEqual(changes[NOTE_HEADER], "Cao 1m70\nHSSV")
         self.assertEqual(changes[OTHER_INFO], "SĐT 0901\nChủ hộ: Đoàn Thị Kim Quyên")
@@ -415,7 +415,7 @@ class NewFeaturesTests(unittest.TestCase):
         self._login(client)
         home = client.get("/")
         self.assertEqual(home.status_code, 200)
-        self.assertIn("NGUYỄN VĂN AN", home.get_data(as_text=True))
+        self.assertIn("Nguyễn Văn An", home.get_data(as_text=True))
 
     def test_page_bar_shows_a_window_of_pages_not_every_number(self):
         from quan_ly_ho_so.blueprints.helpers import page_links

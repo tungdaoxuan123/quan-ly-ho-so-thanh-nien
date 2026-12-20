@@ -94,7 +94,7 @@ def build_document(workbook_path, sheet_name, row_number, template_path):
         values = {
             "record_stt": field("STT"),
             "birth_name_upper": birth_name.upper(),
-            "common_name": field("TÊN THƯỜNG DÙNG") or birth_name,
+            "common_name": (field("TÊN THƯỜNG DÙNG") or birth_name).title(),
             "birth_day": field("Ngày sinh"),
             "birth_month": field("Tháng sinh"),
             "birth_year": field("Năm sinh"),

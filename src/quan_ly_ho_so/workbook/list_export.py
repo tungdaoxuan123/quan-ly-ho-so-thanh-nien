@@ -6,7 +6,7 @@ from openpyxl import load_workbook
 
 from quan_ly_ho_so.config import NUMERIC_HEADERS
 from quan_ly_ho_so.errors import WorkbookError
-from quan_ly_ho_so.utils.text import normalized_header
+from quan_ly_ho_so.utils.text import format_field_value, normalized_header
 from quan_ly_ho_so.workbook.writer import copy_row_style
 
 DIEN_HEADER = "Diện"
@@ -22,12 +22,13 @@ def export_cell_value(header, raw):
     raw = raw.strip()
     if not raw:
         return None
+    formatted = format_field_value(header, raw)
     if header not in NUMERIC_EXPORT_HEADERS:
-        return raw
+        return formatted
     try:
-        number = float(raw)
+        number = float(formatted)
     except ValueError:
-        return raw
+        return formatted
     return int(number) if number.is_integer() else number
 
 

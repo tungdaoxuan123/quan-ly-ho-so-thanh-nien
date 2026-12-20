@@ -32,6 +32,7 @@ from quan_ly_ho_so.services.attachments import AttachmentError, document_thumbna
 from quan_ly_ho_so.services.audit import compute_changes, log_action
 from quan_ly_ho_so.services.security import valid_csrf
 from quan_ly_ho_so.state import state
+from quan_ly_ho_so.utils.text import format_field_value
 from quan_ly_ho_so.workbook.ca_import import plan_import, read_ca_files
 from quan_ly_ho_so.workbook.cache import (
     delete_record_file,
@@ -132,6 +133,10 @@ def save_person_route():
 
     headers_by_column = {definition["column"]: definition["header"] for definition in definitions}
     labels_by_name = {definition["name"]: definition["header"] for definition in definitions}
+    formatted_values = {
+        definition["name"]: format_field_value(definition["header"], values[definition["name"]])
+        for definition in definitions
+    }
     old_form_values = form_values(record) if record else {}
     updates = {column: coerce_cell_value(headers_by_column[column], raw) for column, raw in values_by_column.items()}
     try:
@@ -145,13 +150,13 @@ def save_person_route():
             set_record_type(state["workbook"], citizen_id, nvqs_type)
         username = user.get("username", "unknown")
         name_column = state["headers"].get("TÊN THƯỜNG DÙNG")
-        record_name = values.get(f"column_{name_column}", "") if name_column else ""
+        record_name = formatted_values.get(f"column_{name_column}", "") if name_column else ""
         if original_stt:
-            changes = compute_changes(old_form_values, values, labels_by_name)
+            changes = compute_changes(old_form_values, formatted_values, labels_by_name)
             if changes:
                 log_action(username, "update", str(stt), record_name, {"changes": changes})
         else:
-            log_action(username, "create", str(stt), record_name, {"fields": {labels_by_name.get(k, k): v for k, v in values.items() if v}})
+            log_action(username, "create", str(stt), record_name, {"fields": {labels_by_name.get(k, k): v for k, v in formatted_values.items() if v}})
         refresh_state(force=True)
         flash(f"Đã lưu hồ sơ STT {stt}.", "success")
         return redirect(url_for("main.index"))

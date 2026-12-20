@@ -271,14 +271,14 @@ class LiveFeatures(unittest.TestCase):
         self.assertIn("flask_secret_key", json.loads((self.folder / "settings.json").read_text(encoding="utf-8")))
 
     def test_07_search_filters_page_edges(self):
-        for query, name in (("nguyen", "NGUYỄN VĂN AN"), ("trần thị", "TRẦN THỊ BÌNH"), ("001203000003", "PHAN TRẦN GIA HUY")):
+        for query, name in (("nguyen", "Nguyễn Văn An"), ("trần thị", "Trần Thị Bình"), ("001203000003", "Phan Trần Gia Huy")):
             self.assertIn(name, self.admin.page("/?" + urllib.parse.urlencode({"q": query})))
         self.assertIn("Không tìm thấy hồ sơ", self.admin.page("/?q=notfound999"))
         self.assertIn("tổng số 1 hồ sơ phù hợp", self.admin.page("/?birth_year=2005"))
         self.assertIn("tổng số 2 hồ sơ phù hợp", self.admin.page("/?birth_year=2005&birth_year=2004"))
         self.assertIn("tổng số 2 hồ sơ phù hợp", self.admin.page("/?occupation=Sinh+vien"))
         for page in ("-1", "bad", "999999"):
-            self.assertIn("NGUYỄN VĂN AN", self.admin.page("/?page=" + page))
+            self.assertIn("Nguyễn Văn An", self.admin.page("/?page=" + page))
         self.assertEqual(json.loads(self.admin.page("/api/status"))["record_count"], 3)
 
     def test_08_create_edit_manual_backup_validation(self):
@@ -298,7 +298,7 @@ class LiveFeatures(unittest.TestCase):
         data = Form(self.admin.page("/person/new")).values
         data.update({self.field("TÊN THƯỜNG DÙNG"): "HỒ SƠ MỚI TEST", self.field("Căn cước"): "001206000004"})
         self.assertIn("Đã lưu hồ sơ STT 4", self.admin.page("/person/save", data))
-        self.assertEqual(self.record("4")["TÊN THƯỜNG DÙNG"], "HỒ SƠ MỚI TEST")
+        self.assertEqual(self.record("4")["TÊN THƯỜNG DÙNG"], "Hồ Sơ Mới Test")
 
     def test_09_external_change_stale_form_and_lock(self):
         data = Form(self.admin.page("/person/1/edit")).values
@@ -326,10 +326,10 @@ class LiveFeatures(unittest.TestCase):
         self.assertIn("không hợp lệ", self.admin.post("/bulk/khu-pho", {"stt": "1", "bulk_quarter": "BAD"}))
         self.assertIn("ít nhất", self.admin.post("/bulk/dien", {"bulk_dien": "DAN_QUAN"}))
         self.assertIn("Đã xóa", self.admin.post("/bulk/delete", {"stt": ["1", "2"]}))
-        self.assertNotIn("NGUYỄN VĂN AN", self.admin.page("/"))
-        self.assertIn("NGUYỄN VĂN AN", self.admin.page("/?deleted=1"))
+        self.assertNotIn("Nguyễn Văn An", self.admin.page("/"))
+        self.assertIn("Nguyễn Văn An", self.admin.page("/?deleted=1"))
         self.assertIn("Đã khôi phục", self.admin.post("/bulk/restore", {"stt": ["1", "2"]}))
-        self.assertIn("NGUYỄN VĂN AN", self.admin.page("/"))
+        self.assertIn("Nguyễn Văn An", self.admin.page("/"))
         self.assertEqual(self.source.read_bytes(), before)
 
     def test_11_word_single_batch_booklet(self):
@@ -350,7 +350,7 @@ class LiveFeatures(unittest.TestCase):
         status, url, content, _ = self.admin.request("/export/batch", {"csrf_token": self.admin.token(), "stt": ["1", "2"]})
         self.assertEqual(status, 200)
         wb = load_workbook(io.BytesIO(content))
-        self.assertIn("NGUYỄN VĂN AN", str(list(wb.active.values)))
+        self.assertIn("Nguyễn Văn An", str(list(wb.active.values)))
         wb.close()
         self.__class__.export_path = urllib.parse.urlparse(url).path
         for code in DIEN_TEMPLATES:
@@ -359,7 +359,7 @@ class LiveFeatures(unittest.TestCase):
                 status, _, content, _ = self.admin.request("/export/dien", {"csrf_token": self.admin.token(), "export_dien": code})
                 self.assertEqual(status, 200)
                 wb = load_workbook(io.BytesIO(content))
-                self.assertIn("Nguyễn Văn An", str(list(wb.active.values)))
+                self.assertIn("NGUYỄN VĂN AN", str(list(wb.active.values)))
                 wb.close()
         self.admin.post("/bulk/dien", {"stt": "1", "bulk_dien": "DAN_QUAN"})
         self.admin.post("/bulk/dien", {"stt": "2", "bulk_dien": "DU_DIEU_KIEN"})
@@ -475,7 +475,7 @@ class LiveFeatures(unittest.TestCase):
         self.assertIn("tạm thời", self.guest.post("/tra-cuu/update", {"cccd": "001205000001", self.field("Nghề nghiệp"): "Spam"}, token=token))
         self.assertIn("PHÊ DUYỆT", self.admin.post(f"/admin/requests/{rid}/review", {"action": "approve"}))
         self.assertEqual(self.record()["Nghề nghiệp"], "Công việc đã duyệt")
-        self.assertEqual(self.record()["TÊN THƯỜNG DÙNG"], "NGUYỄN VĂN AN")
+        self.assertEqual(self.record()["TÊN THƯỜNG DÙNG"], "Nguyễn Văn An")
         rid = self.submit_update("Phải từ chối")
         before = self.source.read_bytes()
         self.assertIn("TỪ CHỐI", self.admin.post(f"/admin/requests/{rid}/review", {"action": "reject", "note": "Test only"}))
@@ -505,7 +505,7 @@ class LiveFeatures(unittest.TestCase):
 
     def test_21_xlsm_readonly(self):
         self.admin.post("/load", files=[("workbook", "readonly.xlsm", self.fixture.read_bytes())])
-        self.assertIn("NGUYỄN VĂN AN", self.admin.page("/"))
+        self.assertIn("Nguyễn Văn An", self.admin.page("/"))
         before = self.source.read_bytes()
         self.assertIn("không hỗ trợ lưu", self.edit(**{"Nghề nghiệp": "No write"}))
         self.assertEqual(self.source.read_bytes(), before)
@@ -516,7 +516,7 @@ class LiveFeatures(unittest.TestCase):
         self.stop()
         self.start()
         self.assertIn("Xin chào", self.admin.page("/"))
-        self.assertIn("NGUYỄN VĂN AN", self.admin.page("/"))
+        self.assertIn("Nguyễn Văn An", self.admin.page("/"))
         self.assertEqual(self.source, source)
         settings_after = json.loads((self.folder / "settings.json").read_text(encoding="utf-8"))
         self.assertEqual(settings_before["flask_secret_key"], settings_after["flask_secret_key"])
@@ -554,7 +554,7 @@ class LiveFeatures(unittest.TestCase):
     def test_26_corrupted_excel_retains_cache_and_recovers(self):
         before = self.source.read_bytes()
         self.source.write_bytes(b"corrupt workbook")
-        self.assertIn("NGUYỄN VĂN AN", self.admin.page("/refresh"))
+        self.assertIn("Nguyễn Văn An", self.admin.page("/refresh"))
         self.source.write_bytes(before)
         self.assertIn("Đã làm mới", self.admin.page("/refresh"))
 
