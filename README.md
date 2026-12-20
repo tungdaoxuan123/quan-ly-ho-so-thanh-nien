@@ -21,7 +21,7 @@ Máy chủ mặc định lắng nghe trên `0.0.0.0:3000` và tự mở trình d
 
 ## Tài khoản, phân quyền và dùng chung trong mạng nội bộ (LAN)
 
-Ứng dụng yêu cầu đăng nhập. Lần đầu chạy tạo tài khoản quản trị `admin` (mật khẩu mặc định `admin123` — **hãy đổi ngay**; xem `.env.example`). Quản trị viên tạo người dùng tại **Quản trị**, chọn nhanh mẫu quyền hoặc tích từng quyền:
+Ứng dụng yêu cầu đăng nhập và **không sử dụng tệp `.env`**. Các cấu hình cốt lõi (`0.0.0.0:3000`, Waitress, `FLASK_DEBUG=False`, thời hạn phiên `7` ngày, `data/users.db`, mật khẩu mặc định người dùng `123456`) được thiết lập sẵn trong mã nguồn. Lần đầu chạy, ứng dụng tự động sinh `SECRET_KEY` lưu vào `data/settings.json` và tự động tạo `data/users.db` với tài khoản quản trị `admin` (mật khẩu mặc định `admin123`), bắt buộc đổi mật khẩu ngay khi đăng nhập lần đầu; các lần chạy sau đọc trực tiếp từ `data/users.db` và `data/settings.json`. Quản trị viên tạo người dùng tại **Quản trị**, chọn nhanh mẫu quyền hoặc tích từng quyền:
 
 - **Toàn quyền:** tạo, xem, sửa, xóa, xuất file.
 - **Chỉ xem và in:** chỉ quyền *Xem* — xem hồ sơ, xem trước, tạo Word (in); không xuất Excel, không sửa.
@@ -33,18 +33,18 @@ Bản xem trước CA thuộc phiên trình duyệt đã tải tệp lên. Nếu
 
 Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập file CA, tải tài liệu, xuất Excel) được ghi vào nhật ký theo người dùng; quản trị viên xem tại **Nhật ký**. Quyền được nạp lúc đăng nhập: sau khi đổi quyền, người đó cần đăng nhập lại.
 
-Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
+Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền biểu mẫu tạo hồ sơ mới; nếu đã có thì xem thông tin và có thể gửi yêu cầu cập nhật các trường thông tin chung (các trường định danh được khóa). Yêu cầu chỉnh sửa của khách nằm tại mục **Duyệt yêu cầu** (`/admin/approvals`) để quản trị viên hoặc tài khoản có quyền *Sửa* xem so sánh thay đổi (Diff View) và phê duyệt hoặc từ chối.
 
 Ứng dụng mặc định lắng nghe trên `0.0.0.0:3000` (HTTP) để các máy trong cùng mạng truy cập. Mở `QuanLyHoSoThanhNien.exe` hoặc chạy `run.py` / `bash scripts/run.sh`, rồi nhập địa chỉ dạng `http://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
 
-Nếu tài khoản quản trị vẫn dùng mật khẩu mặc định, ứng dụng sẽ hỏi đặt mật khẩu mới (ít nhất 8 ký tự) ngay trong cửa sổ dòng lệnh trước khi mở cho người khác. Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
+Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
 ### Máy Windows không có mạng (một nút bấm)
 
 Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có sẵn ứng dụng, thư viện và các mẫu. Máy nhận có thể chạy trực tiếp từ thư mục giải nén.
 
 1. Bấm chuột phải tệp ZIP → *Extract All*. Chép file Excel tổng vào máy.
-2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu ứng dụng hỏi đặt mật khẩu quản trị mới.
+2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu chạy ứng dụng tự tạo `data/users.db` với tài khoản `admin` (`admin123`) và yêu cầu đổi mật khẩu khi đăng nhập lần đầu.
 3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `http://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chạy `bash scripts/open_firewall.sh` với quyền quản trị.
 
 **Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người: vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
@@ -102,7 +102,7 @@ Các tệp dữ liệu sinh ra khi chạy (`cache.sqlite3`, `audit.sqlite3`, `us
 
 ## Dành cho lập trình viên
 
-Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout theo chuẩn Flask): `__init__.py` (application factory `create_app()`), `app.py` (điểm khởi chạy CLI), `config.py`/`state.py`/`errors.py` (cấu hình và trạng thái dùng chung), `blueprints/` (các Flask Blueprint: `main`, `auth`, `admin`, `records`, `exports`, `guest`), `services/` (nghiệp vụ `approvals`, `attachments`, `audit`, `documents`, `security`, `throttle`), `auth/` (xác thực & phân quyền), `workbook/` (đọc/ghi Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra biểu mẫu), `word/` (tạo tệp Word), `templates/` (Jinja2 HTML), và `static/` (CSS). Các tệp mẫu Office nằm trong `resources/` và các script khởi chạy/đóng gói nằm trong `scripts/`. `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng.
+Mã nguồn nằm trong `src/quan_ly_ho_so/` (src-layout theo chuẩn Flask): `__init__.py` (application factory `create_app()`), `app.py` (điểm khởi chạy CLI dùng Waitress), `config.py`/`state.py`/`errors.py` (cấu hình cố định và trạng thái dùng chung), `blueprints/` (các Flask Blueprint: `main`, `auth`, `admin`, `records`, `exports`, `guest`), `services/` (nghiệp vụ `approvals`, `attachments`, `audit`, `documents`, `security`, `throttle`), `auth/` (xác thực, phân quyền và quản lý `users.db`/`SECRET_KEY`), `workbook/` (đọc/ghi Excel, nhập file CA, xuất Excel và cache SQLite), `forms/` (định nghĩa và kiểm tra biểu mẫu), `word/` (tạo tệp Word), `utils/` (log dòng lệnh có màu `console_log` và chuẩn hóa văn bản `text`), `templates/` (Jinja2 HTML với thanh điều hướng dùng chung), và `static/` (CSS, JS, favicon). Các tệp mẫu Office nằm trong `resources/` và các script khởi chạy/đóng gói nằm trong `scripts/`. `run.py` thêm `src/` vào đường dẫn và khởi động ứng dụng.
 
 Chạy bộ kiểm thử:
 

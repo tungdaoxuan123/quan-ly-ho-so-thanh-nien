@@ -279,7 +279,9 @@ def _resolve_log_level(level: Optional[int | str] = None) -> int:
     env_level = os.environ.get("QLHS_LOG_LEVEL", "").strip().upper()
     if env_level:
         return getattr(logging, env_level, logging.INFO)
-    if os.environ.get("FLASK_DEBUG", "0").strip().lower() in ("1", "true", "yes"):
+    from quan_ly_ho_so.config import FLASK_DEBUG
+
+    if FLASK_DEBUG:
         return logging.DEBUG
     return logging.INFO
 

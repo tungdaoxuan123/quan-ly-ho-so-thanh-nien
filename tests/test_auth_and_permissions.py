@@ -59,14 +59,21 @@ class AuthAndPermissionsTests(unittest.TestCase):
         )
         self.temp_dir.cleanup()
 
-    def _login(self, client, username, password):
+    def _login(self, client, username, password, complete_first_login=True):
         login_page = client.get("/login")
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', login_page.get_data(as_text=True)).group(1)
-        return client.post(
+        resp = client.post(
             "/login",
             data={"username": username, "password": password, "csrf_token": csrf},
             follow_redirects=True,
         )
+        if complete_first_login and username == DEFAULT_ADMIN_USERNAME:
+            admin = get_user_by_username(DEFAULT_ADMIN_USERNAME)
+            if admin and admin.get("must_change_password"):
+                update_user(admin["id"], must_change_password=False)
+                with client.session_transaction() as sess:
+                    sess["must_change_password"] = False
+        return resp
 
     def test_default_single_admin_initialization(self):
         users = list_users()
@@ -78,6 +85,8 @@ class AuthAndPermissionsTests(unittest.TestCase):
         self.assertEqual(admin["can_read"], 1)
         self.assertEqual(admin["can_update"], 1)
         self.assertEqual(admin["can_delete"], 1)
+        self.assertEqual(admin["can_export"], 1)
+        self.assertEqual(admin["must_change_password"], 1)
 
         # Cannot delete the single admin
         with self.assertRaises(ValueError):
@@ -87,6 +96,38 @@ class AuthAndPermissionsTests(unittest.TestCase):
         user = authenticate(DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD)
         self.assertIsNotNone(user)
         self.assertEqual(user["username"], "admin")
+
+        # First-time admin login forces password change; reusing default password is rejected
+        client = app.app.test_client()
+        first_login = self._login(client, DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD, complete_first_login=False)
+        self.assertEqual(first_login.status_code, 200)
+        self.assertIn("Vui lòng tự cài đặt mật khẩu mới", first_login.get_data(as_text=True))
+        self.assertEqual(client.get("/admin").status_code, 302)
+        self.assertIn("/force-change-password", client.get("/admin").headers.get("Location", ""))
+
+        force_page = client.get("/force-change-password")
+        csrf = re.search(r'name="csrf_token" value="([^"]+)"', force_page.get_data(as_text=True)).group(1)
+        reject_default = client.post(
+            "/force-change-password",
+            data={"new_password": DEFAULT_ADMIN_PASSWORD, "confirm_password": DEFAULT_ADMIN_PASSWORD, "csrf_token": csrf},
+            follow_redirects=True,
+        )
+        self.assertIn("không được trùng với mật khẩu mặc định", reject_default.get_data(as_text=True))
+
+        changed = client.post(
+            "/force-change-password",
+            data={"new_password": "AdminNewPass!2026", "confirm_password": "AdminNewPass!2026", "csrf_token": csrf},
+            follow_redirects=True,
+        )
+        self.assertIn("Cài đặt mật khẩu mới thành công", changed.get_data(as_text=True))
+
+        # Re-opening the existing DB reads the updated admin instead of resetting to default
+        conn = auth_database_connection()
+        conn.close()
+        reloaded = get_user_by_username(DEFAULT_ADMIN_USERNAME)
+        self.assertEqual(reloaded["must_change_password"], 0)
+        self.assertIsNone(authenticate(DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD))
+        self.assertIsNotNone(authenticate(DEFAULT_ADMIN_USERNAME, "AdminNewPass!2026"))
 
     def test_create_and_manage_users(self):
         # Admin creates regular user with C and R permissions only
@@ -131,19 +172,20 @@ class AuthAndPermissionsTests(unittest.TestCase):
         )
         self.assertIn("Tên đăng nhập hoặc mật khẩu không chính xác.", fail_resp.get_data(as_text=True))
 
-        # Valid login succeeds and stores session
+        # Valid first-time admin login stores session and redirects to /force-change-password
         success_resp = client.post(
             "/login",
             data={"username": "admin", "password": "admin123", "csrf_token": csrf},
             follow_redirects=True,
         )
         self.assertEqual(success_resp.status_code, 200)
-        self.assertIn("Đăng nhập thành công", success_resp.get_data(as_text=True))
+        self.assertIn("Vui lòng tự cài đặt mật khẩu mới", success_resp.get_data(as_text=True))
 
         # Verify session has cached permissions and user info
         with client.session_transaction() as sess:
             self.assertEqual(sess.get("username"), "admin")
             self.assertEqual(sess.get("role"), "admin")
+            self.assertTrue(sess.get("must_change_password"))
             self.assertTrue(sess.get("permissions")["create"])
             self.assertTrue(sess.get("permissions")["read"])
             self.assertTrue(sess.get("permissions")["update"])
@@ -537,7 +579,7 @@ class AuthAndPermissionsTests(unittest.TestCase):
         # Now can access index directly without redirection
         resp_after = client.get("/")
         self.assertEqual(resp_after.status_code, 200)
-        self.assertIn("Tra cứu, cập nhật hồ sơ", resp_after.get_data(as_text=True))
+        self.assertIn("Tìm kiếm hồ sơ", resp_after.get_data(as_text=True))
 
         # Check DB flag
         newbie_updated = get_user_by_username("newbie")
@@ -661,9 +703,8 @@ class AuthAndPermissionsTests(unittest.TestCase):
     def test_auth_database_path_in_main_project_directory_and_not_excel_dependent(self):
         # Clear test override temporarily to verify production default behavior
         set_auth_database_path(None)
+        old_env = os.environ.get("AUTH_DB_PATH")
         try:
-            # Without AUTH_DB_PATH, default is BASE_DIR / "data" / "users.db"
-            old_env = os.environ.pop("AUTH_DB_PATH", None)
             default_path = auth_database_path()
             self.assertEqual(default_path, (BASE_DIR / "data" / "users.db").resolve())
 
@@ -671,9 +712,9 @@ class AuthAndPermissionsTests(unittest.TestCase):
             app.state["database"] = Path("/some/custom/path/cache.sqlite3")
             self.assertEqual(auth_database_path(), (BASE_DIR / "data" / "users.db").resolve())
 
-            # Setting AUTH_DB_PATH in env overrides the database path at project root
+            # Hardcoded AUTH_DB_PATH ignores AUTH_DB_PATH environment variable
             os.environ["AUTH_DB_PATH"] = "custom_users.db"
-            self.assertEqual(auth_database_path(), (BASE_DIR / "custom_users.db").resolve())
+            self.assertEqual(auth_database_path(), (BASE_DIR / "data" / "users.db").resolve())
         finally:
             if old_env is not None:
                 os.environ["AUTH_DB_PATH"] = old_env
@@ -683,9 +724,31 @@ class AuthAndPermissionsTests(unittest.TestCase):
             set_auth_database_path(Path(self.temp_dir.name) / "users.db")
 
     def test_secret_key_and_env_constants(self):
-        secret = get_persistent_secret_key()
-        self.assertTrue(bool(secret))
-        self.assertGreaterEqual(len(secret), 32)
+        from unittest import mock
+        from quan_ly_ho_so import state as state_module
+        from quan_ly_ho_so.auth import AUTH_DB_PATH, DEFAULT_USER_PASSWORD, PERMANENT_SESSION_LIFETIME_DAYS
+        from quan_ly_ho_so.config import FLASK_DEBUG, FLASK_RUN_HOST, FLASK_RUN_PORT
+
+        self.assertEqual(AUTH_DB_PATH, "data/users.db")
+        self.assertEqual(DEFAULT_USER_PASSWORD, "123456")
+        self.assertEqual(PERMANENT_SESSION_LIFETIME_DAYS, 7)
+        self.assertEqual(FLASK_RUN_HOST, "0.0.0.0")
+        self.assertEqual(FLASK_RUN_PORT, 3000)
+        self.assertIs(FLASK_DEBUG, False)
+
+        # Auto-generates and persists SECRET_KEY on init run, ignoring env SECRET_KEY
+        fresh_settings = Path(self.temp_dir.name) / "fresh_settings.json"
+        with (
+            mock.patch.object(state_module, "_settings_file", fresh_settings),
+            mock.patch.dict(os.environ, {"SECRET_KEY": "ignored-env-secret"}, clear=False),
+        ):
+            first = get_persistent_secret_key()
+            second = get_persistent_secret_key()
+            self.assertTrue(bool(first))
+            self.assertNotEqual(first, "ignored-env-secret")
+            self.assertGreaterEqual(len(first), 32)
+            self.assertEqual(first, second)
+            self.assertTrue(fresh_settings.is_file())
 
     def test_auth_required_decorator_flexible_permissions_and_api(self):
         # Create an isolated Flask app specifically to test auth_required combinations

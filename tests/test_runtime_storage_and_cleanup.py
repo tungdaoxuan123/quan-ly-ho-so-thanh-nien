@@ -28,7 +28,6 @@ class RuntimeStorageTests(unittest.TestCase):
                 mock.patch.object(state_module, "_settings_file", None),
                 mock.patch.dict(state_module.state, {"database": None}),
                 mock.patch.object(auth_config, "_auth_database_override", None),
-                mock.patch.dict(os.environ, {"AUTH_DB_PATH": ""}, clear=False),
             ):
                 settings = state_module.settings_path()
                 cache_db = state_module.default_database_path()

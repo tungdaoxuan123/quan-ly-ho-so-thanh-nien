@@ -66,8 +66,8 @@ def _ensure_single_admin(connection: sqlite3.Connection) -> None:
         connection.execute(
             """
             INSERT INTO users (
-                username, password_hash, role, can_create, can_read, can_update, can_delete, must_change_password, created_at, updated_at
-            ) VALUES (?, ?, 'admin', 1, 1, 1, 1, 0, ?, ?)
+                username, password_hash, role, can_create, can_read, can_update, can_delete, can_export, must_change_password, created_at, updated_at
+            ) VALUES (?, ?, 'admin', 1, 1, 1, 1, 1, 1, ?, ?)
             """,
             (DEFAULT_ADMIN_USERNAME, admin_hash, now, now),
         )

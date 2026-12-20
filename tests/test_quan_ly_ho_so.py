@@ -627,6 +627,9 @@ class QuanLyHoSoTests(unittest.TestCase):
             csrf_login = re.search(r'name="csrf_token" value="([^"]+)"', login_page.get_data(as_text=True)).group(1)
             login_resp = client.post("/login", data={"username": "admin", "password": "admin123", "csrf_token": csrf_login})
             self.assertEqual(login_resp.status_code, 302)
+            self.assertIn("/force-change-password", login_resp.headers.get("Location", ""))
+            with client.session_transaction() as sess:
+                sess["must_change_password"] = False
 
             response = client.get("/")
             self.assertEqual(response.status_code, 200)

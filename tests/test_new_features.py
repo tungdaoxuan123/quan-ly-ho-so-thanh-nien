@@ -74,6 +74,14 @@ class NewFeaturesTests(unittest.TestCase):
         login_page = client.get("/login")
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', login_page.get_data(as_text=True)).group(1)
         client.post("/login", data={"username": username, "password": password, "csrf_token": csrf})
+        if username == "admin":
+            from quan_ly_ho_so.auth import get_user_by_username, update_user
+
+            admin = get_user_by_username("admin")
+            if admin and admin.get("must_change_password"):
+                update_user(admin["id"], must_change_password=False)
+                with client.session_transaction() as sess:
+                    sess["must_change_password"] = False
 
     def test_soft_delete_keeps_excel_untouched_hides_record_and_is_audited(self):
         client = app.app.test_client()

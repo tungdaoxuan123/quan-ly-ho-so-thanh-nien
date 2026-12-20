@@ -72,7 +72,13 @@ def main():
                 assert "login" in request("/admin").url
                 checks.append("Guest lookup and protected admin redirect")
                 with request("/login", dict(username="admin", password="admin123", csrf_token=csrf(html))) as response:
-                    response.read()
+                    first_login_html = response.read().decode()
+                if "force-change-password" in first_login_html or "Mật khẩu mới" in first_login_html:
+                    with request(
+                        "/force-change-password",
+                        dict(new_password="OfflineAdmin2026!", confirm_password="OfflineAdmin2026!", csrf_token=csrf(first_login_html)),
+                    ) as response:
+                        response.read()
                 admin = page("/admin")
                 assert "admin" in admin
                 token = csrf(admin)

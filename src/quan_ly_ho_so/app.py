@@ -26,6 +26,9 @@ from quan_ly_ho_so.auth import (
 from quan_ly_ho_so.config import (
     BASE_DIR,
     DEFAULT_OUTPUT_NAME,
+    FLASK_DEBUG,
+    FLASK_RUN_HOST,
+    FLASK_RUN_PORT,
     FORM_GROUPS,
     LIST_TEMPLATE,
     TEMPLATE,
@@ -112,15 +115,13 @@ def main():
     if "--setup" in sys.argv[1:]:
         ensure_admin_password()
         return
-    default_host = "127.0.0.1" if online_mode() else "0.0.0.0"
-    host = os.environ.get("QLHS_HOST") or os.environ.get("FLASK_RUN_HOST") or default_host
-    port = int(os.environ.get("FLASK_RUN_PORT", "3000"))
-    debug = os.environ.get("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
+    default_host = "127.0.0.1" if online_mode() else FLASK_RUN_HOST
+    host = os.environ.get("QLHS_HOST") or default_host
+    port = FLASK_RUN_PORT
+    debug = FLASK_DEBUG
     setup_logging(level=logging.DEBUG if debug and not os.environ.get("QLHS_LOG_LEVEL") else None)
     open_browser = os.environ.get("OPEN_BROWSER", "1").lower() in ("1", "true", "yes")
     shared = host not in ("127.0.0.1", "localhost", "::1")
-    if shared or online_mode():
-        ensure_admin_password()
     cleanup_expired_docx(BASE_DIR / DEFAULT_OUTPUT_NAME)
     load_saved_workbook()
     address = None

@@ -12,7 +12,7 @@ from typing import Any, Mapping, Optional
 from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory, url_for
 
 from quan_ly_ho_so.auth import (
-    DEFAULT_SESSION_LIFETIME_DAYS,
+    PERMANENT_SESSION_LIFETIME_DAYS,
     current_user,
     get_persistent_secret_key,
 )
@@ -39,7 +39,7 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
         static_folder=str(_package_asset_dir("static")),
     )
     app.secret_key = get_persistent_secret_key()
-    app.permanent_session_lifetime = timedelta(days=DEFAULT_SESSION_LIFETIME_DAYS)
+    app.permanent_session_lifetime = timedelta(days=PERMANENT_SESSION_LIFETIME_DAYS)
     app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
     setup_logging()
     logging.getLogger("werkzeug").setLevel(logging.WARNING)

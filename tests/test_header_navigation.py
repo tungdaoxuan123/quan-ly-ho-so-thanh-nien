@@ -53,11 +53,20 @@ class HeaderNavigationTests(unittest.TestCase):
     def _login(self, client, username, password):
         login_page = client.get("/login")
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', login_page.get_data(as_text=True)).group(1)
-        return client.post(
+        resp = client.post(
             "/login",
             data={"username": username, "password": password, "csrf_token": csrf},
             follow_redirects=True,
         )
+        if username == DEFAULT_ADMIN_USERNAME:
+            from quan_ly_ho_so.auth import get_user_by_username
+
+            admin = get_user_by_username(DEFAULT_ADMIN_USERNAME)
+            if admin and admin.get("must_change_password"):
+                update_user(admin["id"], must_change_password=False)
+                with client.session_transaction() as sess:
+                    sess["must_change_password"] = False
+        return resp
 
     def _assert_has_shared_header(self, html: str):
         self.assertIn('<header class="topbar">', html)

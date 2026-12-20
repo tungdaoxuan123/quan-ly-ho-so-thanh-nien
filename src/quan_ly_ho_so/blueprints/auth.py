@@ -6,6 +6,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session,
 from werkzeug.security import check_password_hash
 
 from quan_ly_ho_so.auth import (
+    DEFAULT_ADMIN_PASSWORD,
     DEFAULT_USER_PASSWORD,
     auth_required,
     authenticate,
@@ -80,10 +81,12 @@ def force_change_password():
     user = current_user()
     if not user or not user.get("must_change_password"):
         return redirect(url_for("main.index"))
+    default_pw = DEFAULT_ADMIN_PASSWORD if user.get("is_admin") else DEFAULT_USER_PASSWORD
     return render_template(
         "auth/force_change_password.html",
         csrf=csrf_token(),
         username=user["username"],
+        default_password=default_pw,
     )
 
 
@@ -96,17 +99,36 @@ def force_change_password_post():
     user = current_user()
     if not user:
         return redirect(url_for("auth.login"))
+    default_pw = DEFAULT_ADMIN_PASSWORD if user.get("is_admin") else DEFAULT_USER_PASSWORD
     new_pw = request.form.get("new_password", "").strip()
     confirm_pw = request.form.get("confirm_password", "").strip()
     if len(new_pw) < 4:
         flash("Mật khẩu mới phải có ít nhất 4 ký tự.", "error")
-        return render_template("auth/force_change_password.html", csrf=csrf_token(), username=user["username"])
-    if new_pw == DEFAULT_USER_PASSWORD:
-        flash("Mật khẩu mới không được trùng với mật khẩu mặc định (123456). Vui lòng chọn mật khẩu mới khác an toàn hơn.", "error")
-        return render_template("auth/force_change_password.html", csrf=csrf_token(), username=user["username"])
+        return render_template(
+            "auth/force_change_password.html",
+            csrf=csrf_token(),
+            username=user["username"],
+            default_password=default_pw,
+        )
+    if new_pw in (DEFAULT_USER_PASSWORD, DEFAULT_ADMIN_PASSWORD):
+        flash(
+            f"Mật khẩu mới không được trùng với mật khẩu mặc định ({default_pw}). Vui lòng chọn mật khẩu mới khác an toàn hơn.",
+            "error",
+        )
+        return render_template(
+            "auth/force_change_password.html",
+            csrf=csrf_token(),
+            username=user["username"],
+            default_password=default_pw,
+        )
     if new_pw != confirm_pw:
         flash("Mật khẩu mới và xác nhận mật khẩu không khớp nhau.", "error")
-        return render_template("auth/force_change_password.html", csrf=csrf_token(), username=user["username"])
+        return render_template(
+            "auth/force_change_password.html",
+            csrf=csrf_token(),
+            username=user["username"],
+            default_password=default_pw,
+        )
     try:
         update_user(user["id"], password=new_pw, must_change_password=False)
         session["must_change_password"] = False
@@ -114,7 +136,12 @@ def force_change_password_post():
         return redirect(url_for("main.index"))
     except Exception as error:
         flash(f"Không thể cập nhật mật khẩu: {error}", "error")
-        return render_template("auth/force_change_password.html", csrf=csrf_token(), username=user["username"])
+        return render_template(
+            "auth/force_change_password.html",
+            csrf=csrf_token(),
+            username=user["username"],
+            default_password=default_pw,
+        )
 
 
 @bp.get("/profile")
@@ -147,8 +174,12 @@ def profile_change_password():
     if len(new_pw) < 4:
         flash("Mật khẩu mới phải có ít nhất 4 ký tự.", "error")
         return redirect(url_for("auth.user_profile"))
-    if new_pw == DEFAULT_USER_PASSWORD:
-        flash("Mật khẩu mới không được trùng với mật khẩu mặc định (123456). Vui lòng chọn mật khẩu mới khác an toàn hơn.", "error")
+    default_pw = DEFAULT_ADMIN_PASSWORD if user_info.get("is_admin") else DEFAULT_USER_PASSWORD
+    if new_pw in (DEFAULT_USER_PASSWORD, DEFAULT_ADMIN_PASSWORD):
+        flash(
+            f"Mật khẩu mới không được trùng với mật khẩu mặc định ({default_pw}). Vui lòng chọn mật khẩu mới khác an toàn hơn.",
+            "error",
+        )
         return redirect(url_for("auth.user_profile"))
     if new_pw != confirm_pw:
         flash("Mật khẩu mới và xác nhận mật khẩu không khớp nhau.", "error")

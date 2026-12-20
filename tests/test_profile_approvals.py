@@ -556,6 +556,8 @@ class ProfileApprovalsWorkflowTests(unittest.TestCase):
         login_res = self.client.get("/login")
         login_csrf = self.get_csrf(login_res.get_data(as_text=True))
         self.client.post("/login", data={"csrf_token": login_csrf, "username": "admin", "password": "admin123"})
+        with self.client.session_transaction() as sess:
+            sess["must_change_password"] = False
 
         # Admin views review queue
         queue_res = self.client.get("/admin/requests")
