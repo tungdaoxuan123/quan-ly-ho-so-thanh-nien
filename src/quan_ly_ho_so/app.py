@@ -11,6 +11,7 @@ import sys
 import threading
 import webbrowser
 
+from waitress import serve
 from werkzeug.security import check_password_hash
 
 from quan_ly_ho_so import create_app
@@ -121,7 +122,10 @@ def main():
         else:
             browser_host = host
         threading.Timer(0.7, lambda: webbrowser.open(f"http://{browser_host}:{port}")).start()
-    app.run(host=host, port=port, debug=debug)
+    if debug:
+        app.run(host=host, port=port, debug=True)
+    else:
+        serve(app, host=host, port=port)
 
 
 if __name__ == "__main__":
