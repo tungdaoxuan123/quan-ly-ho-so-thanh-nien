@@ -38,7 +38,14 @@ def main():
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         env = {k: v for k, v in os.environ.items() if not k.startswith(("QLHS_", "FLASK_", "PYTHON"))}
-        env.update(OPEN_BROWSER="0", FLASK_RUN_PORT=str(port), QLHS_HOST="127.0.0.1")
+        data_root = root / "appdata"
+        env.update(
+            OPEN_BROWSER="0",
+            FLASK_RUN_PORT=str(port),
+            QLHS_HOST="127.0.0.1",
+            QLHS_DATA_DIR=str(data_root),
+            QLHS_ALLOW_MULTIPLE_INSTANCES="1",
+        )
         base = f"http://127.0.0.1:{port}"
         client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), urllib.request.ProxyHandler({}))
 
@@ -106,17 +113,21 @@ def main():
                     assert not name.runs[0].bold
                     assert any(run.bold and run.text == "Nguyễn Văn An" for run in name.runs)
                 checks.append("Real Word export with bold values from bundled template")
-                before = (folder / "uploads" / "records.xlsx").read_bytes()
+                before = (data_root / "uploads" / "records.xlsx").read_bytes()
                 with request("/person/save", {"csrf_token": "invalid"}) as response:
                     assert "Biểu mẫu đã hết hạn" in response.read().decode()
-                assert (folder / "uploads" / "records.xlsx").read_bytes() == before
+                assert (data_root / "uploads" / "records.xlsx").read_bytes() == before
                 checks.append("Invalid CSRF rejected")
                 assert "login" in request("/logout").url
                 checks.append("Logout")
             finally:
                 process.terminate()
                 process.wait(timeout=10)
-        assert (folder / "uploads" / "records.xlsx").exists()
+        assert (data_root / "uploads" / "records.xlsx").exists()
+        assert (data_root / "data" / "users.db").exists()
+        assert not (folder / "uploads").exists()
+        assert not (folder / "data").exists()
+        checks.append("Mutable data stored in AppData (QLHS_DATA_DIR), not inside EXE folder")
         print(json.dumps({"checks": checks, "result": "PASS"}, ensure_ascii=False, indent=2))
 
 

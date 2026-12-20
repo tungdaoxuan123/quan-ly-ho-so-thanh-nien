@@ -8,6 +8,7 @@ from pathlib import Path
 
 from quan_ly_ho_so.config import DATA_DIR
 from quan_ly_ho_so.errors import WorkbookError
+from quan_ly_ho_so.version import APP_NAME
 
 state = {
     "workbook": None,
@@ -36,10 +37,12 @@ def settings_path():
     if _settings_file is not None:
         return _settings_file
 
-    root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    program_data = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / APP_NAME / "data"
+    local_app_data = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / APP_NAME / "data"
+    temp_fallback = Path(tempfile.gettempdir()) / APP_NAME / "data"
 
     preferred = DATA_DIR
-    fallbacks = (root / "Quan_Ly_Ho_So_Thanh_Nien", Path(tempfile.gettempdir()) / "Quan_Ly_Ho_So_Thanh_Nien")
+    fallbacks = (program_data, local_app_data, temp_fallback)
     for directory in (preferred, *fallbacks):
         try:
             directory.mkdir(parents=True, exist_ok=True)

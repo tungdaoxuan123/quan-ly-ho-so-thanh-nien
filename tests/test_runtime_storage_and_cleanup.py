@@ -11,10 +11,13 @@ from pathlib import Path
 from unittest import mock
 
 import quan_ly_ho_so.app as app_module
+from quan_ly_ho_so import config as config_module
 from quan_ly_ho_so import state as state_module
 from quan_ly_ho_so.auth import config as auth_config
 from quan_ly_ho_so.config import DEFAULT_OUTPUT_NAME, DOCX_CACHE_MAX_AGE_SECONDS
 from quan_ly_ho_so.services.audit import _audit_database_path
+from quan_ly_ho_so.utils import process as process_module
+from quan_ly_ho_so.version import APP_NAME
 from quan_ly_ho_so.word.export import cleanup_expired_docx
 from tests.test_quan_ly_ho_so import create_test_workbook
 
@@ -39,6 +42,77 @@ class RuntimeStorageTests(unittest.TestCase):
                 self.assertEqual(cache_db, data_dir / "cache.sqlite3")
                 self.assertEqual(audit_db, data_dir / "audit.sqlite3")
                 self.assertEqual(users_db, (data_dir / "users.db").resolve())
+
+    def test_storage_root_uses_programdata_when_frozen(self):
+        with tempfile.TemporaryDirectory() as temp:
+            program_data = Path(temp) / "ProgramData"
+            local_app_data = Path(temp) / "LocalAppData"
+            with (
+                mock.patch.object(config_module.sys, "frozen", True, create=True),
+                mock.patch.dict(
+                    os.environ,
+                    {
+                        "QLHS_DATA_DIR": "",
+                        "PROGRAMDATA": str(program_data),
+                        "LOCALAPPDATA": str(local_app_data),
+                    },
+                    clear=False,
+                ),
+            ):
+                resolved = config_module.storage_root()
+                self.assertEqual(resolved, program_data / APP_NAME)
+                self.assertTrue(resolved.is_dir())
+
+    def test_storage_root_falls_back_to_localappdata_when_programdata_unwritable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            program_data = Path(temp) / "ProgramData"
+            local_app_data = Path(temp) / "LocalAppData"
+
+            def fake_writable(candidate: Path) -> bool:
+                if candidate == program_data / APP_NAME:
+                    return False
+                candidate.mkdir(parents=True, exist_ok=True)
+                return True
+
+            with (
+                mock.patch.object(config_module.sys, "frozen", True, create=True),
+                mock.patch.object(config_module, "_is_writable_dir", side_effect=fake_writable),
+                mock.patch.dict(
+                    os.environ,
+                    {
+                        "QLHS_DATA_DIR": "",
+                        "PROGRAMDATA": str(program_data),
+                        "LOCALAPPDATA": str(local_app_data),
+                    },
+                    clear=False,
+                ),
+            ):
+                resolved = config_module.storage_root()
+                self.assertEqual(resolved, local_app_data / APP_NAME)
+
+    def test_storage_root_honors_qlhs_data_dir_override(self):
+        with tempfile.TemporaryDirectory() as temp:
+            custom_dir = Path(temp) / "custom-storage"
+            with mock.patch.dict(os.environ, {"QLHS_DATA_DIR": str(custom_dir)}, clear=False):
+                self.assertEqual(config_module.storage_root(), custom_dir.resolve())
+
+    def test_pid_file_and_single_instance_mutex(self):
+        with tempfile.TemporaryDirectory() as temp:
+            data_dir = Path(temp) / "data"
+            pid_file = process_module.write_pid_file(data_dir)
+            self.assertIsNotNone(pid_file)
+            self.assertTrue(pid_file.is_file())
+            self.assertEqual(pid_file.read_text(encoding="utf-8").strip(), str(os.getpid()))
+            process_module.remove_pid_file()
+            self.assertFalse(pid_file.exists())
+
+            mutex_name = f"{APP_NAME}_UnitTest_{os.getpid()}"
+            with mock.patch.dict(os.environ, {"QLHS_ALLOW_MULTIPLE_INSTANCES": ""}, clear=False):
+                process_module.release_instance_lock()
+                try:
+                    self.assertTrue(process_module.acquire_instance_lock(mutex_name))
+                finally:
+                    process_module.release_instance_lock()
 
 
 class DocxCacheCleanupTests(unittest.TestCase):

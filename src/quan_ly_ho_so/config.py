@@ -1,7 +1,12 @@
 """Static configuration: paths, header sets, and form/preview field layout."""
 
+import logging
+import os
 import sys
+import tempfile
 from pathlib import Path
+
+from quan_ly_ho_so.version import APP_NAME
 
 
 def resource_dir():
@@ -13,10 +18,51 @@ def resource_dir():
     return Path(__file__).resolve().parents[2]
 
 
+def _is_writable_dir(directory: Path) -> bool:
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=directory):
+            pass
+        return True
+    except OSError as error:
+        logging.warning("Cannot use application storage folder %s: %s", directory, error)
+        return False
+
+
+def storage_root() -> Path:
+    """Return the root folder for all mutable runtime data.
+
+    - If QLHS_DATA_DIR is set, always honor it (used by tests and custom deployments).
+    - In frozen/production builds, store data in %PROGRAMDATA%\\QuanLyHoSoThanhNien
+      so upgrades that overwrite Program Files never wipe databases, uploads, or attachments.
+      Falls back to %LOCALAPPDATA%\\QuanLyHoSoThanhNien, then the system temp directory.
+    - In development mode (running from source), keep mutable folders in the repo root.
+    """
+    override = os.environ.get("QLHS_DATA_DIR", "").strip()
+    if override:
+        return Path(override).resolve()
+
+    if not getattr(sys, "frozen", False):
+        return BASE_DIR
+
+    program_data = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / APP_NAME
+    local_app_data = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / APP_NAME
+    temp_fallback = Path(tempfile.gettempdir()) / APP_NAME
+
+    for candidate in (program_data, local_app_data, temp_fallback):
+        if _is_writable_dir(candidate):
+            if candidate != program_data:
+                logging.warning("Using fallback application storage folder: %s", candidate)
+            return candidate
+
+    return program_data
+
+
 BASE_DIR = resource_dir()
-DATA_DIR = BASE_DIR / "data"
+STORAGE_DIR = storage_root()
+DATA_DIR = STORAGE_DIR / "data"
 RESOURCES_DIR = BASE_DIR / "resources"
-UPLOAD_DIR = BASE_DIR / "uploads"
+UPLOAD_DIR = STORAGE_DIR / "uploads"
 FLASK_RUN_HOST = "0.0.0.0"
 FLASK_RUN_PORT = 3000
 FLASK_DEBUG = False
@@ -24,7 +70,7 @@ TEMPLATE = RESOURCES_DIR / "Mau_Ho_So_Thanh_Nien.docx"
 LIST_TEMPLATE = RESOURCES_DIR / "Mau_Danh_Sach_Thanh_Nien.xlsx"
 DIEN_TEMPLATE_DIR = RESOURCES_DIR / "template"
 # Related paperwork (photos, PDFs, converted Word files), one folder per CCCD.
-DOCUMENT_DIR = BASE_DIR / "Tài liệu liên quan"
+DOCUMENT_DIR = STORAGE_DIR / "Tài liệu liên quan"
 DEFAULT_OUTPUT_NAME = "Hồ sơ thanh niên đã tạo"
 DOCX_CACHE_MAX_AGE_SECONDS = 24 * 60 * 60
 MAX_RECORDS_PER_PAGE = 50

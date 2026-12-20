@@ -25,12 +25,14 @@ from quan_ly_ho_so.auth import (
 )
 from quan_ly_ho_so.config import (
     BASE_DIR,
+    DATA_DIR,
     DEFAULT_OUTPUT_NAME,
     FLASK_DEBUG,
     FLASK_RUN_HOST,
     FLASK_RUN_PORT,
     FORM_GROUPS,
     LIST_TEMPLATE,
+    STORAGE_DIR,
     TEMPLATE,
 )
 from quan_ly_ho_so.errors import StaleWorkbookError, WorkbookError
@@ -50,6 +52,11 @@ from quan_ly_ho_so.utils.console_log import (
     print_startup_banner,
     setup_logging,
     supports_color,
+)
+from quan_ly_ho_so.utils.process import (
+    acquire_instance_lock,
+    serve_with_graceful_shutdown,
+    write_pid_file,
 )
 from quan_ly_ho_so.utils.text import fold
 from quan_ly_ho_so.word.export import cleanup_expired_docx
@@ -115,14 +122,20 @@ def main():
     if "--setup" in sys.argv[1:]:
         ensure_admin_password()
         return
+    if not acquire_instance_lock():
+        raise SystemExit(
+            "Ứng dụng Quản lý hồ sơ thanh niên đang chạy. "
+            "Hãy đóng cửa sổ ứng dụng hiện có trước khi mở lại."
+        )
     default_host = "127.0.0.1" if online_mode() else FLASK_RUN_HOST
     host = os.environ.get("QLHS_HOST") or default_host
-    port = FLASK_RUN_PORT
+    port = int(os.environ.get("QLHS_PORT") or os.environ.get("FLASK_RUN_PORT") or FLASK_RUN_PORT)
     debug = FLASK_DEBUG
     setup_logging(level=logging.DEBUG if debug and not os.environ.get("QLHS_LOG_LEVEL") else None)
+    write_pid_file(DATA_DIR)
     open_browser = os.environ.get("OPEN_BROWSER", "1").lower() in ("1", "true", "yes")
     shared = host not in ("127.0.0.1", "localhost", "::1")
-    cleanup_expired_docx(BASE_DIR / DEFAULT_OUTPUT_NAME)
+    cleanup_expired_docx(STORAGE_DIR / DEFAULT_OUTPUT_NAME)
     load_saved_workbook()
     address = None
     if shared and not online_mode():
@@ -141,6 +154,7 @@ def main():
         workbook_name=workbook_name,
         record_count=record_count,
     )
+    logging.info("Thư mục dữ liệu: %s", STORAGE_DIR)
     if shared and not online_mode():
         logging.info("Máy khác trong mạng nội bộ cần tài khoản đăng nhập để truy cập.")
     if open_browser:
@@ -152,7 +166,7 @@ def main():
     if debug:
         app.run(host=host, port=port, debug=True)
     else:
-        serve(app, host=host, port=port)
+        serve_with_graceful_shutdown(app, host=host, port=port)
 
 
 if __name__ == "__main__":

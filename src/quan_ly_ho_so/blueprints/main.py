@@ -203,7 +203,7 @@ def load_uploaded_workbook():
         flash("Hãy chọn tệp có đuôi .xlsx hoặc .xlsm.", "error")
         return redirect(url_for("main.index"))
     try:
-        UPLOAD_DIR.mkdir(exist_ok=True)
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         destination = UPLOAD_DIR / filename
         try:
             target = destination.open("xb")

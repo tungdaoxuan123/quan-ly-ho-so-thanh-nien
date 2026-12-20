@@ -30,6 +30,8 @@ fi
 "$PYTHON" -m pip install -r requirements.txt
 "$PYTHON" -m pip install pyinstaller
 
+"$PYTHON" packaging/generate_version_info.py build/version_info.txt
+
 "$PYTHON" -m PyInstaller \
   --noconfirm \
   --clean \
@@ -37,6 +39,8 @@ fi
   --console \
   --contents-directory . \
   --name QuanLyHoSoThanhNien \
+  --icon "src/quan_ly_ho_so/static/img/favicon.ico" \
+  --version-file "build/version_info.txt" \
   --paths src \
   --add-data "resources${SEP}resources" \
   --add-data "src/quan_ly_ho_so/templates${SEP}quan_ly_ho_so/templates" \

@@ -69,11 +69,24 @@ Chỉ Quản trị viên được chọn hoặc tải lên tệp Excel để đ�
 
 Nếu đang truy cập từ máy khác hoặc hộp chọn tệp không mở, tại trang danh sách chọn **Hoặc đổi bằng cách tải lên bản sao Excel**, chọn tệp rồi bấm **Dùng bản sao đã tải lên**. Ứng dụng sẽ sử dụng bản sao trên máy chạy ứng dụng; các thay đổi trong ứng dụng được ghi vào bản sao này. Tệp cùng tên đã tải lên trước đó không bị ghi đè.
 
-## Đóng gói trên Windows
+## Đóng gói trên Windows (EXE & Bộ cài NSIS)
 
-Chạy `bash scripts/build_windows.sh` trên máy Windows có Python và kết nối mạng. PyInstaller tạo ứng dụng và thư viện trong `dist\QuanLyHoSoThanhNien`. Sao lưu dữ liệu nếu trước đó đã chạy ứng dụng từ thư mục đích, vì PyInstaller thay thế thư mục này khi đóng gói lại.
+### 1. Bộ cài đặt Windows (NSIS Setup `.exe` — Khuyên dùng cho máy triển khai)
 
-Để tạo bản ZIP offline, nén thư mục vừa dựng trước khi chạy EXE lần đầu. Từ thư mục mã nguồn, dùng PowerShell.
+Cài [NSIS 3.x](https://nsis.sourceforge.io/) (hoặc `winget install NSIS.NSIS`), rồi chạy từ PowerShell:
+
+```powershell
+.\scripts\build_installer.ps1
+```
+
+Script sẽ tự động dựng `dist\QuanLyHoSoThanhNien\QuanLyHoSoThanhNien.exe` bằng PyInstaller và biên dịch bộ cài `dist\QuanLyHoSoThanhNien-Setup-<version>.exe` từ `packaging\installer.nsi`.
+
+- **Cài đặt mới:** cài vào `C:\Program Files\QuanLyHoSoThanhNien`, tạo thư mục dữ liệu bền vững `%PROGRAMDATA%\QuanLyHoSoThanhNien` (cấp quyền ghi cho người dùng Windows), mở cổng TCP `3000` trên Windows Firewall và tạo lối tắt Start Menu/Desktop.
+- **Nâng cấp phiên bản mới:** bộ cài tự phát hiện phiên bản cũ và tiến trình `QuanLyHoSoThanhNien.exe` đang chạy, dừng ứng dụng an toàn, ghi đè tệp chương trình mới và khởi chạy lại ứng dụng mà **không làm mất dữ liệu** trong `%PROGRAMDATA%\QuanLyHoSoThanhNien`. Hỗ trợ cài đặt/nâng cấp tự động không cần tương tác bằng cờ `/S`.
+
+### 2. Chỉ dựng thư mục EXE / gói ZIP offline
+
+Chạy `.\scripts\build_installer.ps1 -SkipNsis` hoặc `bash scripts/build_windows.sh` để tạo `dist\QuanLyHoSoThanhNien`. Để tạo và kiểm tra bản ZIP offline:
 
 ```powershell
 .\.venv\Scripts\python.exe -m zipfile -c .\dist\QuanLyHoSo-Windows-Offline.zip .\dist\QuanLyHoSoThanhNien
@@ -90,7 +103,7 @@ Chạy `bash scripts/build_windows.sh` trên máy Windows có Python và kết n
 
 Nếu một người khác đã lưu thay đổi trong Excel, bấm `Làm mới`. Ứng dụng cũng tự phát hiện tệp đã thay đổi và đồng bộ lại SQLite. Khi tệp thay đổi trong lúc đang sửa hồ sơ, ứng dụng sẽ yêu cầu mở lại hồ sơ để tránh ghi đè dữ liệu mới.
 
-Các tệp dữ liệu sinh ra khi chạy (`cache.sqlite3`, `audit.sqlite3`, `users.db` và `settings.json`) nằm trong thư mục `data/` cạnh `run.py` hoặc `QuanLyHoSoThanhNien.exe`. Nếu thư mục đó không ghi được, ứng dụng thử `%LOCALAPPDATA%\Quan_Ly_Ho_So_Thanh_Nien`, rồi đến thư mục tạm. Hãy sao lưu thư mục `data/` cùng tệp Excel để giữ **Diện, Khu phố, tài khoản và nhật ký**. Ứng dụng có thể dựng lại danh sách hồ sơ từ Excel.
+Khi chạy bản đóng gói (`QuanLyHoSoThanhNien.exe`), toàn bộ dữ liệu phát sinh (`data\cache.sqlite3`, `data\audit.sqlite3`, `data\users.db`, `data\settings.json`, `uploads\`, `Tài liệu liên quan\`) được lưu bền vững tại `%PROGRAMDATA%\QuanLyHoSoThanhNien` (dự phòng `%LOCALAPPDATA%\QuanLyHoSoThanhNien`) để không bị xóa khi nâng cấp ứng dụng. Khi chạy từ mã nguồn (`run.py`), dữ liệu vẫn nằm ngay trong thư mục dự án (`data/`, `uploads/`, `Tài liệu liên quan/`). Hãy sao lưu thư mục dữ liệu cùng tệp Excel để giữ **Diện, Khu phố, tài khoản và nhật ký**. Ứng dụng có thể dựng lại danh sách hồ sơ từ Excel.
 
 ## Lưu ý về tệp Excel
 
