@@ -18,7 +18,7 @@ from quan_ly_ho_so.auth import (
 )
 from quan_ly_ho_so.auth.decorators import _is_api_request
 from quan_ly_ho_so.blueprints import register_blueprints
-from quan_ly_ho_so.services.security import client_ip, is_local_network, online_mode
+from quan_ly_ho_so.services.security import is_local_network, online_mode
 from quan_ly_ho_so.utils.console_log import setup_logging
 
 
@@ -150,7 +150,6 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
                         "status": status,
                         "duration_ms": duration_ms,
                         "user": username,
-                        "ip": client_ip(),
                         "path": path,
                     }
                 },

@@ -87,6 +87,7 @@ class ConsoleLogTests(unittest.TestCase):
         colored = ColoredLogFormatter(use_color=True).format(record)
         self.assertRegex(colored, ANSI_ESCAPE_RE)
         plain_from_colored = strip_ansi(colored)
+        self.assertRegex(plain_from_colored, r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}  ")
         self.assertIn("INFO", plain_from_colored)
         self.assertIn("[workbook]", plain_from_colored)
         self.assertIn("http://127.0.0.1:3000", plain_from_colored)
@@ -123,7 +124,6 @@ class ConsoleLogTests(unittest.TestCase):
             status=201,
             duration_ms=42.4,
             user="admin",
-            ip="192.168.1.10",
             path="/records/new",
             use_color=True,
         )
@@ -133,7 +133,6 @@ class ConsoleLogTests(unittest.TestCase):
         self.assertIn("201", plain)
         self.assertIn("42ms", plain)
         self.assertIn("@admin", plain)
-        self.assertIn("192.168.1.10", plain)
         self.assertIn("/records/new", plain)
 
         guest_plain = format_http_access_log(
@@ -141,7 +140,6 @@ class ConsoleLogTests(unittest.TestCase):
             status=500,
             duration_ms=610,
             user="guest",
-            ip="127.0.0.1",
             path="/api/item",
             use_color=False,
         )
@@ -150,6 +148,7 @@ class ConsoleLogTests(unittest.TestCase):
         self.assertIn("500", guest_plain)
         self.assertIn("610ms", guest_plain)
         self.assertIn("guest", guest_plain)
+        self.assertIn("/api/item", guest_plain)
 
     def test_startup_banner_unicode_and_ascii_fallback(self) -> None:
         buf_unicode = _DummyTTY(tty=True, encoding="utf-8")
@@ -215,6 +214,7 @@ class ConsoleLogTests(unittest.TestCase):
         self.assertIn("HTTP", output)
         self.assertIn("/login", output)
         self.assertIn("200", output)
+        self.assertNotIn("127.0.0.1", output)
         self.assertNotIn("/static/css/base.css", output)
         self.assertIn("/khong-ton-tai-123", output)
         self.assertIn("404", output)

@@ -149,7 +149,6 @@ def format_http_access_log(
     status: int,
     duration_ms: float,
     user: str,
-    ip: str,
     path: str,
     *,
     use_color: bool = True,
@@ -193,10 +192,9 @@ def format_http_access_log(
     else:
         actor_str = _style(f"{'guest':<10}", GRAY, use_color=use_color)
 
-    ip_str = _style(f"{(ip or '-'):<15}", DIM, use_color=use_color)
     path_str = _style(path or "/", BRIGHT_WHITE if status < 400 else WHITE, use_color=use_color)
 
-    return f"{method_str} {status_str} {ms_str}  {actor_str} {ip_str} {path_str}"
+    return f"{method_str} {status_str} {ms_str}  {actor_str} {path_str}"
 
 
 class ColoredLogFormatter(logging.Formatter):
@@ -223,7 +221,7 @@ class ColoredLogFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         color = self.use_color
-        timestamp = datetime.fromtimestamp(record.created).strftime("%H:%M:%S")
+        timestamp = datetime.fromtimestamp(record.created).strftime("%Y-%m-%d %H:%M:%S")
         ts_str = _style(timestamp, GRAY, use_color=color)
 
         http_data = getattr(record, "http_log", None)
@@ -234,7 +232,6 @@ class ColoredLogFormatter(logging.Formatter):
                 status=int(http_data.get("status", 200)),
                 duration_ms=float(http_data.get("duration_ms", 0.0)),
                 user=str(http_data.get("user", "guest")),
-                ip=str(http_data.get("ip", "-")),
                 path=str(http_data.get("path", "/")),
                 use_color=color,
             )
