@@ -407,7 +407,7 @@ class NewFeaturesTests(unittest.TestCase):
         self.assertEqual(root.status_code, 302)
         self.assertTrue(root.headers["Location"].endswith("/tra-cuu"))
         lookup = client.get("/tra-cuu").get_data(as_text=True)
-        self.assertIn('<a href="/login">Cán bộ đăng nhập</a>', lookup)
+        self.assertIn('<a class="header-action-link" href="/login">Đăng nhập</a>', lookup)
         # Any other page (a bookmarked filter, a record) still asks to log in and comes back afterwards.
         self.assertIn("/login?next=", client.get("/?page=2").headers["Location"])
         self.assertIn("/login", client.get("/person/1/edit").headers["Location"])

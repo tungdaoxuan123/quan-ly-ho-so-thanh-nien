@@ -1,21 +1,8 @@
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tra cứu hồ sơ thanh niên</title>
+{% extends 'base.html' %}
+{% block title %}Tra cứu hồ sơ thanh niên{% endblock %}
+{% block styles %}
   <style>
-    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f5f7fb; }
-    body { max-width: 900px; margin: 0 auto; padding: 28px; }
-    h1 { color: #163d68; margin: 0 0 6px; } .muted { color: #637089; }
-    .card { background: #fff; border: 1px solid #dbe3ee; border-radius: 12px; padding: 24px; margin: 16px 0; box-shadow: 0 2px 10px #1720330c; }
-    label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-    input, textarea, select, button { font: inherit; border-radius: 7px; border: 1px solid #bdc9d9; padding: 10px 12px; box-sizing: border-box; }
-    input, textarea { width: 100%; background: #fff; }
-    button, .button { background: #1e5b91; border: 0; color: #fff; cursor: pointer; text-decoration: none; display: inline-block; padding: 10px 16px; border-radius: 7px; white-space: nowrap; }
-    .button.secondary { color: #1e5b91; background: #e9f1f8; }
-    .notice { padding: 12px 14px; border-radius: 8px; margin: 12px 0; }
-    .notice.error { background: #fdecec; color: #8f2f2f; }
+    .container { max-width: 900px; }
     .notice.success { background: #e9f4eb; color: #265b31; }
     .notice.info { background: #e0edff; color: #163d68; border: 1px solid #b8d5ff; }
     .notice.warning { background: #fffbeb; color: #b45309; border: 1px solid #fef3c7; }
@@ -46,16 +33,19 @@
     .info-tooltip .tooltip-text::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: #163d68; }
     .info-tooltip:hover .tooltip-text, .info-tooltip:focus .tooltip-text { visibility: visible; opacity: 1; }
     @media (max-width: 700px) {
-      body { padding: 14px; }
       .search-box { flex-direction: column; align-items: stretch; }
       .grid { grid-template-columns: 1fr; }
       .info-tooltip .tooltip-text { white-space: normal; min-width: 200px; left: 0; transform: none; }
     }
   </style>
-</head>
-<body>
-  <h1>🔍 Tra cứu hồ sơ thanh niên</h1>
-  <p class="muted">Nhập số CCCD để kiểm tra thông tin hồ sơ hoặc tạo mới</p>
+{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>🔍 Tra cứu hồ sơ thanh niên</h1>
+      <p class="muted">Nhập số CCCD để kiểm tra thông tin hồ sơ hoặc tạo mới</p>
+    </div>
+  </div>
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
       <p class="notice {{ 'error' if category == 'error' else 'success' if category == 'success' else 'info' }}">{{ message }}</p>
@@ -244,6 +234,4 @@
     </div>
   </form>
   {% endif %}
-  <p class="muted" style="text-align:center;margin-top:28px"><a href="{{ url_for('auth.login') }}">Cán bộ đăng nhập</a></p>
-</body>
-</html>
+{% endblock %}

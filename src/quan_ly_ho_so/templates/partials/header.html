@@ -1,0 +1,114 @@
+{% set endpoint = request.endpoint or '' %}
+{% set is_logged_in = current_user is not none %}
+{% set is_forced_pw = is_logged_in and current_user.must_change_password %}
+{% set can_review_approvals = is_logged_in and not is_forced_pw and (current_user.is_admin or current_user.can_update) %}
+{% set show_pending_badge = can_review_approvals and pending_request_count %}
+{% if is_forced_pw %}
+  {% set brand_href = url_for('auth.force_change_password') %}
+{% elif is_logged_in %}
+  {% set brand_href = url_for('main.index') %}
+{% else %}
+  {% set brand_href = url_for('guest.guest_lookup') %}
+{% endif %}
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="topbar-brand" href="{{ brand_href }}">
+      <span class="brand-mark" aria-hidden="true">HS</span>
+      <span class="topbar-titles">
+        <span class="topbar-title">Quản lý hồ sơ thanh niên</span>
+        <span class="topbar-sub">Tra cứu, cập nhật hồ sơ và tạo tệp Word từ Excel</span>
+      </span>
+    </a>
+
+    <div class="topbar-controls">
+      {% if is_logged_in %}
+      <span class="user-greeting">Xin chào, <strong>{{ current_user.username }}</strong>{% if current_user.is_admin %} · Quản trị viên{% endif %}</span>
+      {% endif %}
+
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        {% if not is_logged_in %}
+          {% if endpoint in ('auth.login', 'auth.login_post') %}
+          <a class="header-action-link" href="{{ url_for('guest.guest_lookup') }}">Tra cứu</a>
+          {% else %}
+          <a class="header-action-link" href="{{ url_for('auth.login') }}">Đăng nhập</a>
+          {% endif %}
+        {% else %}
+        <button
+          type="button"
+          class="menu-button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+          aria-expanded="false"
+          aria-label="Menu điều hướng"
+          title="Menu"
+        >
+          <svg class="menu-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          {% if show_pending_badge %}
+          <span class="menu-badge" title="{{ pending_request_count }} yêu cầu đang chờ duyệt">{{ pending_request_count }}</span>
+          {% endif %}
+        </button>
+
+        <div id="site-menu" class="site-menu" popover="auto">
+          <div class="site-menu-user">
+            <strong>{{ current_user.username }}</strong>
+            <span>{% if current_user.is_admin %}Quản trị viên{% else %}Người dùng{% endif %}</span>
+          </div>
+          <ul class="site-menu-list">
+            {% if is_forced_pw %}
+            <li>
+              <a class="menu-link" href="{{ url_for('auth.force_change_password') }}"{% if endpoint in ('auth.force_change_password', 'auth.force_change_password_post') %} aria-current="page"{% endif %}>Đổi mật khẩu bắt buộc</a>
+            </li>
+            <li class="menu-divider" aria-hidden="true"></li>
+            <li>
+              <a class="menu-link menu-link-danger" href="{{ url_for('auth.logout') }}">Đăng xuất</a>
+            </li>
+            {% else %}
+            <li>
+              <a class="menu-link" href="{{ url_for('main.index') }}"{% if endpoint in ('main.index', 'records.edit_person', 'records.preview_person') %} aria-current="page"{% endif %}>Danh sách hồ sơ</a>
+            </li>
+            {% if current_user.can_create %}
+            <li>
+              <a class="menu-link" href="{{ url_for('records.new_person') }}"{% if endpoint in ('records.new_person', 'records.new_person_preview') %} aria-current="page"{% endif %}>Thêm hồ sơ</a>
+            </li>
+            {% endif %}
+            {% if can_review_approvals %}
+            <li>
+              <a class="menu-link" href="{{ url_for('admin.admin_approvals_queue') }}"{% if endpoint == 'admin.admin_approvals_queue' %} aria-current="page"{% endif %}>
+                <span>Duyệt yêu cầu</span>
+                {% if pending_request_count %}
+                <span class="menu-item-badge">{{ pending_request_count }}</span>
+                {% endif %}
+              </a>
+            </li>
+            {% endif %}
+            {% if current_user.is_admin %}
+            <li>
+              <a class="menu-link" href="{{ url_for('admin.admin_dashboard') }}"{% if endpoint == 'admin.admin_dashboard' %} aria-current="page"{% endif %}>Quản trị người dùng</a>
+            </li>
+            <li>
+              <a class="menu-link" href="{{ url_for('admin.admin_audit_log') }}"{% if endpoint == 'admin.admin_audit_log' %} aria-current="page"{% endif %}>Nhật ký hoạt động</a>
+            </li>
+            {% endif %}
+            <li>
+              <a class="menu-link" href="{{ url_for('guest.guest_lookup') }}"{% if endpoint.startswith('guest.') %} aria-current="page"{% endif %}>Tra cứu công dân</a>
+            </li>
+            <li class="menu-divider" aria-hidden="true"></li>
+            <li>
+              <a class="menu-link" href="{{ url_for('auth.user_profile') }}"{% if endpoint == 'auth.user_profile' %} aria-current="page"{% endif %}>Tài khoản &amp; quyền</a>
+            </li>
+            <li>
+              <a class="menu-link menu-link-danger" href="{{ url_for('auth.logout') }}">Đăng xuất</a>
+            </li>
+            {% endif %}
+          </ul>
+        </div>
+        {% endif %}
+      </nav>
+    </div>
+  </div>
+</header>

@@ -1,28 +1,20 @@
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Đăng nhập · Quản lý hồ sơ thanh niên</title>
+{% extends 'base.html' %}
+{% block title %}Đăng nhập · Quản lý hồ sơ thanh niên{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block styles %}
   <style>
-    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f5f7fb; }
-    body { min-height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
     .login-card { width: 100%; max-width: 440px; background: #fff; border: 1px solid #dbe3ee; border-radius: 12px; padding: 34px 30px; box-shadow: 0 4px 20px rgba(23,32,51,0.08); }
     .brand { text-align: center; margin-bottom: 24px; }
     .brand h1 { color: #163d68; font-size: 22px; margin: 0 0 6px; }
     .brand p { color: #637089; font-size: 14px; margin: 0; }
-    label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; margin-bottom: 16px; }
-    input[type="text"], input[type="password"] { box-sizing: border-box; font: inherit; border-radius: 7px; border: 1px solid #bdc9d9; padding: 11px 12px; width: 100%; background: #fff; }
-    input:focus { outline: none; border-color: #1e5b91; box-shadow: 0 0 0 3px rgba(30,91,145,0.15); }
+    .login-card label { margin-bottom: 16px; }
     .toggle-pw-row { display: flex; align-items: center; gap: 8px; margin-top: -6px; margin-bottom: 16px; font-size: 13px; color: #4b5875; cursor: pointer; }
     .toggle-pw-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: #1e5b91; cursor: pointer; }
-    button[type="submit"] { width: 100%; background: #1e5b91; border: 0; color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; padding: 12px; border-radius: 7px; margin-top: 4px; transition: background 0.15s ease; }
-    button[type="submit"]:hover { background: #174873; }
-    .notice { padding: 12px 14px; border-radius: 8px; background: #e9f4eb; color: #265b31; margin-bottom: 18px; font-size: 14px; }
-    .notice.error { background: #fdecec; color: #8f2f2f; }
+    .login-card button[type="submit"] { width: 100%; padding: 12px; font-size: 15px; margin-top: 4px; }
   </style>
-</head>
-<body>
+{% endblock %}
+{% block main %}
+<main class="auth-shell">
   <div class="login-card">
     <div class="brand">
       <h1>Quản lý hồ sơ thanh niên</h1>
@@ -51,6 +43,9 @@
       <button type="submit">Đăng nhập</button>
     </form>
   </div>
+</main>
+{% endblock %}
+{% block scripts %}
   <script>
     function togglePasswordVisibility(fieldId) {
       const field = document.getElementById(fieldId);
@@ -60,5 +55,4 @@
       }
     }
   </script>
-</body>
-</html>
+{% endblock %}

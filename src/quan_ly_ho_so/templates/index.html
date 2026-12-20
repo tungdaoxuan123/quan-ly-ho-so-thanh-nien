@@ -1,10 +1,6 @@
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quản lý hồ sơ thanh niên</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+{% extends 'base.html' %}
+{% block title %}Quản lý hồ sơ thanh niên{% endblock %}
+{% block styles %}
   <style>
     .summary { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 0; }
     .file-name { font-size: 17px; font-weight: 700; color: #12213d; margin-bottom: 6px; } .meta { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -73,10 +69,8 @@
     @media (max-width: 700px) { .page-jump { margin-left: 0; width: 100%; justify-content: center; } }
     @media (max-width: 700px) { .search-row { grid-template-columns: 1fr; } .search-row button, .search-row .button { width: 100%; } }
   </style>
-</head>
-<body>
-  <header class="topbar"><div class="topbar-inner"><span class="brand-mark">HS</span><div><h1>Quản lý hồ sơ thanh niên</h1><div class="topbar-sub">Tra cứu, cập nhật hồ sơ và tạo tệp Word từ Excel</div></div>{% if current_user %}<div class="user-nav"><span>Xin chào, <strong>{{ current_user.username }}</strong>{% if current_user.is_admin %} · Quản trị viên{% endif %}</span><a href="{{ url_for('auth.user_profile') }}">Tài khoản &amp; quyền</a>{% if current_user.is_admin or current_user.can_update %}<a href="{{ url_for('admin.admin_approvals_queue') }}">Duyệt yêu cầu{% if pending_request_count %} <span class="badge warning" style="padding: 1px 6px; font-size: 11px; border-radius: 10px; background: #fff3cd; color: #856404; font-weight: 700;">{{ pending_request_count }}</span>{% endif %}</a>{% endif %}{% if current_user.is_admin %}<a href="{{ url_for('admin.admin_dashboard') }}">Quản trị</a><a href="{{ url_for('admin.admin_audit_log') }}">Nhật ký</a>{% endif %}<a href="{{ url_for('auth.logout') }}">Đăng xuất</a></div>{% endif %}</div></header>
-  <main class="container">
+{% endblock %}
+{% block content %}
   {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="notice {{ 'error' if category == 'error' else '' }}">{{ message }}</p>{% endfor %}{% endwith %}
   {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
   {% if not loaded %}
@@ -296,6 +290,4 @@
     </script>
     <script>const currentSignature = {{ signature|tojson }}; setInterval(async () => { try { const response = await fetch({{ url_for('main.api_status')|tojson }}, {cache: 'no-store'}); const status = await response.json(); if (status.signature && currentSignature && status.signature !== currentSignature) window.location.reload(); } catch (error) { console.warn('Không thể kiểm tra thay đổi tệp Excel', error); } }, 5000);</script>
   {% endif %}
-  </main>
-</body>
-</html>
+{% endblock %}

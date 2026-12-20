@@ -1,29 +1,14 @@
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hàng đợi duyệt chỉnh sửa hồ sơ · Quản lý hồ sơ thanh niên</title>
+{% extends 'base.html' %}
+{% block title %}Hàng đợi duyệt chỉnh sửa hồ sơ · Quản lý hồ sơ thanh niên{% endblock %}
+{% block styles %}
   <style>
-    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f5f7fb; }
-    body { max-width: 1240px; margin: 0 auto; padding: 28px; }
-    h1 { margin: 0 0 6px; color: #163d68; }
-    .muted { color: #637089; font-size: 14px; }
-    .app-header { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .card { background: #fff; border: 1px solid #dbe3ee; border-radius: 12px; padding: 20px; margin: 16px 0; box-shadow: 0 2px 10px #1720330c; }
-    
-    button, .button { font: inherit; background: #1e5b91; border: 0; color: #fff; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: 7px; white-space: nowrap; font-size: 14px; box-sizing: border-box; }
-    .button.secondary { color: #1e5b91; background: #e9f1f8; }
-    .button.active { background: #163d68; font-weight: 600; cursor: default; }
-    .button.danger, button.danger { background: #dc2626; color: #fff; }
-    .button.danger:hover, button.danger:hover { background: #b91c1c; }
-    .button.approve-btn, button.approve-btn { background: #16a34a; color: #fff; }
-    .button.approve-btn:hover, button.approve-btn:hover { background: #15803d; }
+    .button.active { background: #163d68; border-color: #163d68; color: #fff; font-weight: 600; cursor: default; }
+    .button.danger, button.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .button.danger:hover, button.danger:hover { background: #b91c1c; border-color: #b91c1c; }
+    .button.approve-btn, button.approve-btn { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .button.approve-btn:hover, button.approve-btn:hover { background: #15803d; border-color: #15803d; }
 
-    .notice { padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; }
     .notice.success { background: #e9f4eb; color: #265b31; border: 1px solid #bbf7d0; }
-    .notice.error { background: #fdecec; color: #8f2f2f; border: 1px solid #fecaca; }
     .notice.info { background: #e0edff; color: #163d68; border: 1px solid #b8d5ff; }
 
     /* Summary Stats */
@@ -92,8 +77,6 @@
     .pagination .page-info { margin-left: auto; font-size: 13px; color: #637089; }
     
     @media (max-width: 768px) {
-      body { padding: 14px; }
-      .app-header { flex-direction: column; align-items: flex-start; }
       .filter-bar { flex-direction: column; align-items: stretch; }
       .search-box { max-width: none; }
       .card-header { flex-direction: column; align-items: flex-start; }
@@ -101,22 +84,14 @@
       .btn-group { justify-content: flex-end; }
     }
   </style>
-</head>
-<body>
-  <header class="app-header">
+{% endblock %}
+{% block content %}
+  <div class="page-header">
     <div>
       <h1>📋 Hàng đợi xét duyệt hồ sơ</h1>
       <p class="muted">Kiểm tra và phê duyệt các yêu cầu cập nhật thông tin hồ sơ được gửi từ trang tra cứu</p>
     </div>
-    <div class="actions">
-      <a class="button secondary" href="{{ url_for('admin.admin_audit_log') }}">Nhật ký hoạt động</a>
-      {% if current_user and current_user.is_admin %}
-      <a class="button secondary" href="{{ url_for('admin.admin_dashboard') }}">Quản trị người dùng</a>
-      {% endif %}
-      <a class="button secondary" href="{{ url_for('main.index') }}">← Danh sách hồ sơ</a>
-      <a class="button secondary" href="{{ url_for('auth.logout') }}">Đăng xuất</a>
-    </div>
-  </header>
+  </div>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
@@ -270,5 +245,4 @@
       </p>
     </div>
   {% endif %}
-</body>
-</html>
+{% endblock %}
