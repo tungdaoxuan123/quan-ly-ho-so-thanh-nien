@@ -1,42 +1,95 @@
 {% extends 'base.html' %}
 {% block title %}Tài khoản & Quyền hạn · Quản lý hồ sơ thanh niên{% endblock %}
+{% block body_class %}profile-page{% endblock %}
 {% block styles %}
   <style>
     .container { max-width: 1200px; }
-    .profile-layout { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; align-items: start; }
-    @media (max-width: 900px) { .profile-layout { grid-template-columns: 1fr; } }
+    .profile-page .page-header { margin-block-end: 10px; }
+    .profile-page .page-header p { font-size: 13.5px; }
+    .profile-page .notice { padding: 8px 14px; margin-bottom: 10px; font-size: 13.5px; }
+    .profile-page .card { margin: 0; padding: 14px 18px; }
+    .profile-page .card h2 { font-size: 15.5px; margin: 0 0 8px; }
 
-    .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-    .info-table td { padding: 9px 12px; border-bottom: 1px solid #eef2f7; font-size: 14px; }
-    .info-table td.label-col { width: 160px; font-weight: 600; color: #4b5875; }
+    .profile-layout { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 16px; align-items: start; }
 
-    .role-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px 14px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #eef2f7;
+    }
+    .info-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .info-label { font-size: 12px; font-weight: 600; color: #5b6880; }
+    .info-value { font-size: 13.5px; color: var(--text); overflow-wrap: anywhere; }
+
+    .role-badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; width: fit-content; }
     .role-badge.admin { background: #e0edff; color: #163d68; border: 1px solid #b8d5ff; }
     .role-badge.user { background: #eaf5ea; color: #23632f; border: 1px solid #c2e3c5; }
 
-    .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-    @media (max-width: 600px) { .perm-grid { grid-template-columns: 1fr; } }
-    .perm-item { border: 1px solid #e2e8f0; border-radius: 9px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .perm-subtitle { font-size: 12.5px; margin: 0 0 8px; }
+    .perm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .perm-item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 11px; background: #f8fafc; display: flex; flex-direction: column; gap: 5px; }
     .perm-item.has-perm { border-color: #c3e6cb; background: #f7fdf9; }
-    .perm-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .perm-name { font-weight: 700; color: #163d68; font-size: 14.5px; }
-    .perm-desc { font-size: 13px; color: #505f79; line-height: 1.4; }
-    .status-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+    .perm-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .perm-name { font-weight: 700; color: #163d68; font-size: 13.5px; }
+    .perm-desc { font-size: 12px; color: #505f79; line-height: 1.35; }
+    .status-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 700; width: fit-content; white-space: nowrap; }
     .status-tag.yes { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
     .status-tag.no { background: #f1f3f5; color: #868e96; border: 1px solid #dee2e6; }
 
-    .admin-callout { background: #eaf2fb; border-left: 4px solid #1e5b91; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 14px; font-size: 13.5px; color: #163d68; line-height: 1.5; }
-    .user-callout { background: #f4f6fa; border-left: 4px solid #94a3b8; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 14px; font-size: 13px; color: #475569; line-height: 1.5; }
+    .admin-callout { background: #eaf2fb; border-left: 4px solid #1e5b91; padding: 8px 12px; border-radius: 0 8px 8px 0; margin-top: 10px; font-size: 12.5px; color: #163d68; line-height: 1.4; }
+    .user-callout { background: #f4f6fa; border-left: 4px solid #94a3b8; padding: 8px 12px; border-radius: 0 8px 8px 0; margin-top: 10px; font-size: 12.5px; color: #475569; line-height: 1.4; }
 
-    .profile-layout label { margin-bottom: 14px; }
-    .toggle-pw-row { display: flex; align-items: center; gap: 8px; margin-top: -4px; margin-bottom: 16px; font-size: 13px; color: #4b5875; cursor: pointer; }
+    .pw-subtitle { font-size: 12.5px; margin: 0 0 10px; }
+    .profile-layout label { margin-bottom: 10px; gap: 4px; font-size: 13px; }
+    .profile-layout input[type="password"],
+    .profile-layout input[type="text"] { padding: 7px 10px; font-size: 13.5px; }
+    .toggle-pw-row { display: flex; align-items: center; gap: 8px; margin: -2px 0 10px; font-size: 12.5px; color: #4b5875; cursor: pointer; }
     .toggle-pw-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: #1e5b91; cursor: pointer; }
+    .pw-hint { margin: 0 0 10px; font-size: 12px; color: #637089; }
+    .pw-submit { width: 100%; padding: 8px 14px; }
+
+    @media (min-width: 901px) {
+      body.profile-page {
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      body.profile-page main.container {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        padding: 14px 28px 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .profile-layout {
+        min-height: 0;
+        align-items: stretch;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .perm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 900px) {
+      .profile-layout { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .info-grid, .perm-grid { grid-template-columns: 1fr; }
+    }
   </style>
 {% endblock %}
 {% block content %}
   <div class="page-header">
     <div>
-      <h1>Tài khoản & Quyền hạn của bản thân</h1>
       <p class="muted">Xem thông tin tài khoản cá nhân, phạm vi quyền hạn và đổi mật khẩu</p>
     </div>
   </div>
@@ -49,161 +102,157 @@
 
   <div class="profile-layout">
     <!-- Left Column: User details & Permissions -->
-    <div>
-      <section class="card">
-        <h2>Thông tin tài khoản</h2>
-        <table class="info-table">
-          <tr>
-            <td class="label-col">Tên đăng nhập:</td>
-            <td><strong>{{ user.username }}</strong></td>
-          </tr>
-          <tr>
-            <td class="label-col">Vai trò hệ thống:</td>
-            <td>
-              {% if user.role == 'admin' %}
-                <span class="role-badge admin">Quản trị viên (Admin)</span>
-              {% else %}
-                <span class="role-badge user">Người dùng (User)</span>
-              {% endif %}
-            </td>
-          </tr>
-          <tr>
-            <td class="label-col">Trạng thái:</td>
-            <td><span class="status-tag yes">✓ Đang hoạt động</span></td>
-          </tr>
-          <tr>
-            <td class="label-col">Ngày tạo tài khoản:</td>
-            <td class="muted">{{ user.created_at[:19].replace('T', ' ') if user.created_at else 'Chưa xác định' }}</td>
-          </tr>
-          <tr>
-            <td class="label-col">Cập nhật gần nhất:</td>
-            <td class="muted">{{ user.updated_at[:19].replace('T', ' ') if user.updated_at else 'Chưa xác định' }}</td>
-          </tr>
-        </table>
+    <section class="card">
+      <h2>Thông tin tài khoản</h2>
+      <div class="info-grid">
+        <div class="info-cell">
+          <span class="info-label">Tên đăng nhập</span>
+          <span class="info-value"><strong>{{ user.username }}</strong></span>
+        </div>
+        <div class="info-cell">
+          <span class="info-label">Vai trò hệ thống</span>
+          <span class="info-value">
+            {% if user.role == 'admin' %}
+              <span class="role-badge admin">Quản trị viên (Admin)</span>
+            {% else %}
+              <span class="role-badge user">Người dùng (User)</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="info-cell">
+          <span class="info-label">Trạng thái</span>
+          <span class="info-value"><span class="status-tag yes">✓ Đang hoạt động</span></span>
+        </div>
+        <div class="info-cell">
+          <span class="info-label">Ngày tạo tài khoản</span>
+          <span class="info-value muted">{{ user.created_at[:19].replace('T', ' ') if user.created_at else 'Chưa xác định' }}</span>
+        </div>
+        <div class="info-cell">
+          <span class="info-label">Cập nhật gần nhất</span>
+          <span class="info-value muted">{{ user.updated_at[:19].replace('T', ' ') if user.updated_at else 'Chưa xác định' }}</span>
+        </div>
+      </div>
 
-        <h2>Quyền hạn của bản thân</h2>
-        <p class="muted" style="margin-bottom: 12px;">Dưới đây là các quyền thao tác trên hệ thống quản lý hồ sơ thanh niên được phân cho bạn:</p>
+      <h2>Quyền hạn của bản thân</h2>
+      <p class="muted perm-subtitle">Các quyền thao tác trên hệ thống quản lý hồ sơ thanh niên được phân cho bạn:</p>
 
-        <div class="perm-grid">
-          <!-- Read -->
-          <div class="perm-item {{ 'has-perm' if current_user.can_read else '' }}">
-            <div class="perm-header">
-              <span class="perm-name">👁️ Quyền Xem</span>
-              {% if current_user.can_read %}
-                <span class="status-tag yes">Được phép</span>
-              {% else %}
-                <span class="status-tag no">Không có quyền</span>
-              {% endif %}
-            </div>
-            <div class="perm-desc">
-              Tra cứu danh sách hồ sơ, bộ lọc nâng cao, xem chi tiết mẫu lý lịch, tạo và tải tệp Word cá nhân và tệp Word lô.
-            </div>
+      <div class="perm-grid">
+        <!-- Read -->
+        <div class="perm-item {{ 'has-perm' if current_user.can_read else '' }}">
+          <div class="perm-header">
+            <span class="perm-name">👁️ Quyền Xem</span>
+            {% if current_user.can_read %}
+              <span class="status-tag yes">Được phép</span>
+            {% else %}
+              <span class="status-tag no">Không có quyền</span>
+            {% endif %}
           </div>
-
-          <!-- Create -->
-          <div class="perm-item {{ 'has-perm' if current_user.can_create else '' }}">
-            <div class="perm-header">
-              <span class="perm-name">➕ Quyền Tạo</span>
-              {% if current_user.can_create %}
-                <span class="status-tag yes">Được phép</span>
-              {% else %}
-                <span class="status-tag no">Không có quyền</span>
-              {% endif %}
-            </div>
-            <div class="perm-desc">
-              Thêm mới hồ sơ lý lịch thanh niên vào cơ sở dữ liệu và lưu tự động vào bảng tính Excel.
-            </div>
-          </div>
-
-          <!-- Update -->
-          <div class="perm-item {{ 'has-perm' if current_user.can_update else '' }}">
-            <div class="perm-header">
-              <span class="perm-name">✏️ Quyền Sửa</span>
-              {% if current_user.can_update %}
-                <span class="status-tag yes">Được phép</span>
-              {% else %}
-                <span class="status-tag no">Không có quyền</span>
-              {% endif %}
-            </div>
-            <div class="perm-desc">
-              Chỉnh sửa thông tin hồ sơ đã có trong hệ thống và lưu các thay đổi vào bảng tính Excel.
-            </div>
-          </div>
-
-          <!-- Export -->
-          <div class="perm-item {{ 'has-perm' if current_user.can_export else '' }}">
-            <div class="perm-header">
-              <span class="perm-name">📤 Quyền Xuất file</span>
-              {% if current_user.can_export %}
-                <span class="status-tag yes">Được phép</span>
-              {% else %}
-                <span class="status-tag no">Không có quyền</span>
-              {% endif %}
-            </div>
-            <div class="perm-desc">
-              Xuất tệp Excel (hàng loạt, theo diện). Quyền Xem cho phép xem và in (tạo Word) nhưng không xuất file.
-            </div>
-          </div>
-
-          <!-- Delete -->
-          <div class="perm-item {{ 'has-perm' if current_user.can_delete else '' }}">
-            <div class="perm-header">
-              <span class="perm-name">🗑️ Quyền Xóa</span>
-              {% if current_user.can_delete %}
-                <span class="status-tag yes">Được phép</span>
-              {% else %}
-                <span class="status-tag no">Không có quyền</span>
-              {% endif %}
-            </div>
-            <div class="perm-desc">
-              Xóa mềm hồ sơ: chỉ ẩn khỏi danh sách, vẫn còn trong tệp Excel và có thể khôi phục.
-            </div>
+          <div class="perm-desc">
+            Tra cứu danh sách hồ sơ, bộ lọc nâng cao, xem chi tiết mẫu lý lịch, tạo và tải tệp Word cá nhân và tệp Word lô.
           </div>
         </div>
 
-        {% if current_user.is_admin %}
-          <div class="admin-callout">
-            <strong>★ Đặc quyền Quản trị viên:</strong> Bạn là Quản trị viên duy nhất của hệ thống, có toàn quyền quản trị tài khoản người dùng, phân quyền và toàn bộ quyền thao tác dữ liệu (Tạo, Xem, Sửa, Xóa).
+        <!-- Create -->
+        <div class="perm-item {{ 'has-perm' if current_user.can_create else '' }}">
+          <div class="perm-header">
+            <span class="perm-name">➕ Quyền Tạo</span>
+            {% if current_user.can_create %}
+              <span class="status-tag yes">Được phép</span>
+            {% else %}
+              <span class="status-tag no">Không có quyền</span>
+            {% endif %}
           </div>
-        {% else %}
-          <div class="user-callout">
-            <strong>ℹ️ Ghi chú:</strong> Quyền thao tác dữ liệu được thiết lập bởi Quản trị viên hệ thống. Nếu bạn cần bổ sung quyền để phục vụ công tác chuyên môn, vui lòng liên hệ Quản trị viên.
+          <div class="perm-desc">
+            Thêm mới hồ sơ lý lịch thanh niên vào cơ sở dữ liệu và lưu tự động vào bảng tính Excel.
           </div>
-        {% endif %}
-      </section>
-    </div>
+        </div>
+
+        <!-- Update -->
+        <div class="perm-item {{ 'has-perm' if current_user.can_update else '' }}">
+          <div class="perm-header">
+            <span class="perm-name">✏️ Quyền Sửa</span>
+            {% if current_user.can_update %}
+              <span class="status-tag yes">Được phép</span>
+            {% else %}
+              <span class="status-tag no">Không có quyền</span>
+            {% endif %}
+          </div>
+          <div class="perm-desc">
+            Chỉnh sửa thông tin hồ sơ đã có trong hệ thống và lưu các thay đổi vào bảng tính Excel.
+          </div>
+        </div>
+
+        <!-- Export -->
+        <div class="perm-item {{ 'has-perm' if current_user.can_export else '' }}">
+          <div class="perm-header">
+            <span class="perm-name">📤 Quyền Xuất file</span>
+            {% if current_user.can_export %}
+              <span class="status-tag yes">Được phép</span>
+            {% else %}
+              <span class="status-tag no">Không có quyền</span>
+            {% endif %}
+          </div>
+          <div class="perm-desc">
+            Xuất tệp Excel (hàng loạt, theo diện). Quyền Xem cho phép xem và in (tạo Word) nhưng không xuất file.
+          </div>
+        </div>
+
+        <!-- Delete -->
+        <div class="perm-item {{ 'has-perm' if current_user.can_delete else '' }}">
+          <div class="perm-header">
+            <span class="perm-name">🗑️ Quyền Xóa</span>
+            {% if current_user.can_delete %}
+              <span class="status-tag yes">Được phép</span>
+            {% else %}
+              <span class="status-tag no">Không có quyền</span>
+            {% endif %}
+          </div>
+          <div class="perm-desc">
+            Xóa mềm hồ sơ: chỉ ẩn khỏi danh sách, vẫn còn trong tệp Excel và có thể khôi phục.
+          </div>
+        </div>
+      </div>
+
+      {% if current_user.is_admin %}
+        <div class="admin-callout">
+          <strong>★ Đặc quyền Quản trị viên:</strong> Bạn là Quản trị viên duy nhất của hệ thống, có toàn quyền quản trị tài khoản người dùng, phân quyền và toàn bộ quyền thao tác dữ liệu (Tạo, Xem, Sửa, Xóa).
+        </div>
+      {% else %}
+        <div class="user-callout">
+          <strong>ℹ️ Ghi chú:</strong> Quyền thao tác dữ liệu được thiết lập bởi Quản trị viên hệ thống. Nếu bạn cần bổ sung quyền để phục vụ công tác chuyên môn, vui lòng liên hệ Quản trị viên.
+        </div>
+      {% endif %}
+    </section>
 
     <!-- Right Column: Change Password -->
-    <div>
-      <section class="card">
-        <h2>Đổi mật khẩu tài khoản</h2>
-        <p class="muted">Thay đổi mật khẩu đăng nhập của bạn để bảo mật tài khoản cá nhân.</p>
+    <section class="card">
+      <h2>Đổi mật khẩu tài khoản</h2>
+      <p class="muted pw-subtitle">Thay đổi mật khẩu đăng nhập của bạn để bảo mật tài khoản cá nhân.</p>
 
-        <form action="{{ url_for('auth.profile_change_password') }}" method="post">
-          <input type="hidden" name="csrf_token" value="{{ csrf }}">
-          <label>
-            Mật khẩu hiện tại
-            <input type="password" id="curPw" name="current_password" required placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password">
-          </label>
-          <label>
-            Mật khẩu mới
-            <input type="password" id="newPw" name="new_password" required minlength="4" placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)" autocomplete="new-password">
-          </label>
-          <label>
-            Xác nhận mật khẩu mới
-            <input type="password" id="confirmPw" name="confirm_password" required minlength="4" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
-          </label>
-          <div class="toggle-pw-row">
-            <input type="checkbox" id="showPwToggle" onchange="togglePasswords()">
-            <label for="showPwToggle" style="margin: 0; font-weight: normal; cursor: pointer;">Hiện mật khẩu</label>
-          </div>
-          <p style="margin: 0 0 14px; font-size: 13px; color: #637089;">
-            * Mật khẩu mới phải có ít nhất 4 ký tự và không được đặt là 123456.
-          </p>
-          <button type="submit" style="width: 100%;">Cập nhật mật khẩu</button>
-        </form>
-      </section>
-    </div>
+      <form action="{{ url_for('auth.profile_change_password') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <label>
+          Mật khẩu hiện tại
+          <input type="password" id="curPw" name="current_password" required placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password">
+        </label>
+        <label>
+          Mật khẩu mới
+          <input type="password" id="newPw" name="new_password" required minlength="4" placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)" autocomplete="new-password">
+        </label>
+        <label>
+          Xác nhận mật khẩu mới
+          <input type="password" id="confirmPw" name="confirm_password" required minlength="4" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+        </label>
+        <div class="toggle-pw-row">
+          <input type="checkbox" id="showPwToggle" onchange="togglePasswords()">
+          <label for="showPwToggle" style="margin: 0; font-weight: normal; cursor: pointer;">Hiện mật khẩu</label>
+        </div>
+        <p class="pw-hint">
+          * Mật khẩu mới phải có ít nhất 4 ký tự và không được đặt là 123456.
+        </p>
+        <button type="submit" class="pw-submit">Cập nhật mật khẩu</button>
+      </form>
+    </section>
   </div>
 
   <script>

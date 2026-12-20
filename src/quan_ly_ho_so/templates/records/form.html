@@ -12,7 +12,7 @@
   .section-card[open] > summary { border-bottom: 1px solid var(--border); background: var(--primary-soft); }
   .field-count { color: var(--muted); font-size: 13px; font-weight: 500; } .section-body { padding: 18px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; } textarea { min-height: 84px; resize: vertical; } .wide { grid-column: 1 / -1; }
-  .form-actions { position: sticky; bottom: 0; display: flex; gap: 10px; flex-wrap: wrap; margin: 20px -20px -20px; padding: 14px 20px; background: rgba(255,255,255,.96); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; backdrop-filter: blur(4px); }
+  .form-actions { position: sticky; bottom: 0; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 20px -20px -20px; padding: 14px 20px; background: rgba(255,255,255,.96); border-top: 1px solid var(--border); border-radius: 0 0 12px 12px; backdrop-filter: blur(4px); }
   .status-card { border: 1px solid #cddcec; background: #f2f7fc; border-radius: 9px; padding: 14px 16px; margin-bottom: 14px; } .status-card label { max-width: 520px; } .status-card .hint { color: #4b5875; font-size: 13px; font-weight: 500; margin: 6px 0 0; }
   .upload-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; } .upload-row input[type=file] { flex: 1; min-width: 240px; }
   .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
@@ -33,7 +33,6 @@
 </style>
 {% endblock %}
 {% block content %}
-<h1>{{ title }}</h1><p class="muted">Tệp Excel: {{ workbook_name }} · Trang tính: {{ sheet_name }}</p><p class="muted"><span class="required">*</span> Trường bắt buộc</p>
 {% with messages = get_flashed_messages(with_categories=true) %}{% for category, flashed in messages %}<p class="notice {{ 'error' if category == 'error' else '' }}">{{ flashed }}</p>{% endfor %}{% endwith %}
 {% if message %}<p class="notice">{{ message }}</p>{% endif %}{% if errors %}<div class="notice error"><strong>Chưa thể lưu hồ sơ:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
 <form class="record" action="{{ url_for('records.save_person_route') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="original_stt" value="{{ original_stt }}"><input type="hidden" name="signature" value="{{ signature }}"><input type="hidden" name="view" value="form">
@@ -54,7 +53,7 @@
       <p class="doc-empty">Chưa có thông tin</p>
     {% endif %}
   </div></details>
-  <div class="form-actions">{% if not read_only %}<button type="submit">Lưu vào Excel</button>{% endif %}<a class="button secondary" href="{{ preview_url }}">Xem trước biểu mẫu</a><a class="button secondary" href="{{ url_for('main.index') }}">Quay lại danh sách</a></div>
+  <div class="form-actions">{% if not read_only %}<button type="submit">Lưu</button>{% endif %}<a class="button secondary" href="{{ preview_url }}">Xem trước</a></div>
 </form>
 {% if original_stt %}
   <form id="attach-form" action="{{ url_for('records.upload_record_file', stt=original_stt) }}" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf }}"></form>

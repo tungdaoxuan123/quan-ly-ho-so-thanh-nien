@@ -46,8 +46,8 @@
 {% block main %}
 <main class="preview-shell">
   <div class="toolbar">
-    <div><h1>{{ title }}</h1><p class="muted">Tệp Excel: {{ workbook_name }} · Trang tính: {{ sheet_name }} · STT: {{ stt_value }}</p></div>
-    <div class="actions">{% if not read_only %}<button type="submit" form="preview-form">Lưu vào Excel</button>{% endif %}<a class="button secondary" href="{{ form_url }}">Xem dạng danh sách</a><a class="button secondary" href="{{ url_for('main.index') }}">Quay lại danh sách</a></div>
+    <div><p class="muted">Tệp Excel: {{ workbook_name }} · Trang tính: {{ sheet_name }} · STT: {{ stt_value }}</p></div>
+    <div class="actions">{% if not read_only %}<button type="submit" form="preview-form">Lưu</button>{% endif %}<a class="button secondary" href="{{ form_url }}">Xem dạng biểu mẫu</a></div>
   </div>
   {% if message %}<p class="notice success">{{ message }}</p>{% endif %}
   {% if errors %}<div class="notice"><strong>Chưa thể lưu hồ sơ:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}

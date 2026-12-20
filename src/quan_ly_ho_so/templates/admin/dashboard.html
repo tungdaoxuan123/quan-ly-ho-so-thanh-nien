@@ -1,33 +1,56 @@
 {% extends 'base.html' %}
 {% block title %}Quản trị người dùng & Phân quyền · Quản lý hồ sơ thanh niên{% endblock %}
+{% block body_class %}admin-page{% endblock %}
 {% block styles %}
   <style>
-    .summary { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .admin-page .page-header { margin-block-end: 10px; }
+    .admin-page .page-header p { font-size: 13.5px; }
+    .admin-page .notice { padding: 8px 14px; margin-bottom: 10px; font-size: 13.5px; }
+    .admin-page .card { margin: 0; padding: 14px 16px; }
+    .admin-page .card h2 { font-size: 15.5px; margin: 0 0 4px; }
+
     button.warning, .button.warning { background: #fff3cd; color: #856404; border-color: #ffeeba; }
     button.warning:hover, .button.warning:hover { background: #ffe8a1; border-color: #f5d67b; }
     button.danger, .button.danger { background: #fdecec; color: #8f2f2f; border-color: #f5c6cb; }
     button.danger:hover, .button.danger:hover { background: #f8d7da; border-color: #e8a5ac; }
-    
-    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end; }
-    
-    .permissions-box { margin-top: 14px; padding: 14px; background: #f9fbfd; border: 1px solid #e2e8f0; border-radius: 8px; }
-    .permissions-title { font-weight: 700; color: #163d68; margin-bottom: 8px; font-size: 14px; }
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 18px; }
-    .checkbox-group.vertical { display: flex; flex-direction: column; gap: 10px; }
-    .check-label { display: flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; font-size: 14px; cursor: pointer; }
-    .check-label input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; accent-color: #1e5b91; }
 
-    .perm-option { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card-subtitle { font-size: 12.5px; margin: 0 0 10px; }
+    .create-user-card label { font-size: 13px; gap: 4px; }
+    .create-user-card input[type="text"] { padding: 7px 10px; font-size: 13.5px; }
+    .form-hint { font-size: 11.5px; color: #637089; margin-top: 2px; line-height: 1.35; font-weight: 400; }
+
+    .permissions-box { margin-top: 10px; padding: 10px 12px; background: #f9fbfd; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .permissions-title { font-weight: 700; color: #163d68; margin-bottom: 6px; font-size: 13px; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 14px; }
+    .checkbox-group.vertical { display: flex; flex-direction: column; gap: 6px; }
+    .preset-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 4px; }
+    .preset-bar .button { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+    .check-label { display: flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 500; font-size: 13px; cursor: pointer; }
+    .check-label input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: #1e5b91; }
+
+    .perm-option { display: flex; align-items: flex-start; gap: 8px; padding: 6px 9px; border: 1px solid #e2e8f0; border-radius: 7px; background: #fff; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
     .perm-option:hover { background: #f8fafc; border-color: #cbd5e1; }
-    .perm-option input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; cursor: pointer; accent-color: #1e5b91; flex-shrink: 0; }
-    .perm-info { display: flex; flex-direction: column; gap: 2px; }
-    .perm-title { font-weight: 700; color: #163d68; font-size: 14.5px; }
-    .perm-desc { font-size: 13px; color: #505f79; line-height: 1.4; font-weight: normal; }
+    .perm-option input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; cursor: pointer; accent-color: #1e5b91; flex-shrink: 0; }
+    .perm-info { display: flex; flex-direction: column; gap: 1px; }
+    .perm-title { font-weight: 700; color: #163d68; font-size: 13px; line-height: 1.25; }
+    .perm-desc { font-size: 11.5px; color: #505f79; line-height: 1.3; font-weight: normal; }
 
-    .table-wrap { overflow-x: auto; margin-top: 14px; }
-    table { width: 100%; min-width: 800px; border-collapse: collapse; background: #fff; }
-    th, td { text-align: left; padding: 11px; border-bottom: 1px solid #e4e9f0; vertical-align: middle; }
-    th { color: #344a66; background: #eef3f8; font-size: 14px; }
+    .create-submit { margin-top: 10px; margin-bottom: 0; }
+    .create-submit button { width: 100%; padding: 8px 14px; }
+
+    .users-list-card { display: flex; flex-direction: column; min-height: 0; }
+    .table-wrap { overflow: auto; margin-top: 4px; border: 1px solid #e4e9f0; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid #e4e9f0; vertical-align: middle; }
+    th { position: sticky; top: 0; z-index: 1; color: #344a66; background: #eef3f8; font-size: 12.5px; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
     td.actions-cell { white-space: nowrap; }
     .inline-form { display: inline; }
 
@@ -35,12 +58,13 @@
     tr.user-row:hover { background-color: #edf4fc; }
     tr.user-row:focus { outline: 2px solid #1e5b91; background-color: #edf4fc; }
 
-    .role-badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .role-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
     .role-badge.admin { background: #e0edff; color: #163d68; border: 1px solid #b8d5ff; }
     .role-badge.user { background: #eaf5ea; color: #23632f; border: 1px solid #c2e3c5; }
     .role-badge.warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
 
-    .perm-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; margin-right: 4px; }
+    .perm-badges { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+    .perm-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
     .perm-badge.active { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
     .perm-badge.inactive { background: #f1f3f5; color: #868e96; border: 1px solid #dee2e6; opacity: 0.65; }
 
@@ -122,15 +146,52 @@
       margin-bottom: 2px;
       font-weight: 600;
     }
-    details.admin-pw { border-top: 1px solid #eef2f7; margin-top: 14px; padding-top: 12px; }
-    details.admin-pw summary { cursor: pointer; color: #1e5b91; font-weight: 600; }
-    .form-hint { font-size: 12.5px; color: #637089; margin-top: 4px; }
+
+    @media (min-width: 901px) {
+      body.admin-page {
+        height: 100dvh;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      body.admin-page main.container {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        padding: 14px 28px 16px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .admin-layout {
+        flex: 1;
+        min-height: 0;
+        align-items: stretch;
+      }
+      .create-user-card,
+      .users-list-card {
+        min-height: 0;
+        overflow: hidden;
+      }
+      .users-list-card .table-wrap {
+        flex: 1;
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 1120px) and (min-width: 901px) {
+      .admin-layout { grid-template-columns: 380px minmax(0, 1fr); }
+    }
+
+    @media (max-width: 900px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      table { min-width: 680px; }
+    }
   </style>
 {% endblock %}
 {% block content %}
   <div class="page-header">
     <div>
-      <h1>Quản trị người dùng & Phân quyền</h1>
       <p class="muted">Quản lý danh sách tài khoản, đặt lại mật khẩu và phân quyền thao tác dữ liệu</p>
     </div>
   </div>
@@ -141,147 +202,133 @@
     {% endfor %}
   {% endwith %}
 
-  <!-- Admin overview card -->
-  <section class="card">
-    <div class="summary">
-      <div>
-        <h2>Tài khoản Quản trị viên (Admin)</h2>
-        <p class="muted" style="margin: 0;">
-          Tên đăng nhập: <strong>{{ admin_user.username }}</strong> · 
-          <span class="role-badge admin">Quản trị viên duy nhất</span>
-        </p>
-      </div>
-      <div>
-        <a class="button secondary" href="{{ url_for('auth.user_profile') }}">Xem quyền của bản thân & Đổi mật khẩu cá nhân →</a>
-      </div>
-    </div>
-    <p style="font-size: 14px; color: #4b5875; margin-top: 10px;">
-      Hệ thống chỉ duy nhất 1 tài khoản Quản trị viên có toàn quyền thao tác dữ liệu và toàn quyền quản trị người dùng khác.
-    </p>
-  </section>
-
-  <!-- Create user card -->
-  <section class="card">
-    <h2>Thêm người dùng mới</h2>
-    <p class="muted">Tạo tài khoản người dùng mới và thiết lập các quyền thao tác dữ liệu. Mật khẩu mặc định là <strong>123456</strong>.</p>
-    <form action="{{ url_for('admin.admin_create_user') }}" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf }}">
-      <div style="max-width: 420px;">
+  <div class="admin-layout">
+    <!-- Create user card -->
+    <section class="card create-user-card">
+      <h2>Thêm người dùng mới</h2>
+      <p class="muted card-subtitle">Mật khẩu khởi tạo mặc định là <strong>123456</strong> (bắt buộc đổi khi đăng nhập lần đầu).</p>
+      <form action="{{ url_for('admin.admin_create_user') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
         <label>
           Tên đăng nhập
           <input type="text" name="username" placeholder="Ví dụ: nhanvien1" required pattern="[a-zA-Z0-9_\-\.]{3,30}" title="3-30 ký tự (chữ, số, _, -, .)">
-          <span class="form-hint">Mật khẩu khởi tạo mặc định là <strong>123456</strong>. Người dùng sẽ phải tự cài mật khẩu mới khi đăng nhập lần đầu.</span>
         </label>
-      </div>
 
-      <div class="permissions-box">
-        <div class="permissions-title">Phân quyền thao tác dữ liệu:</div>
-        <div class="checkbox-group vertical">
-          <div class="preset-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;"><span class="muted" style="font-size:13px;align-self:center;">Chọn nhanh:</span><button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'full')">Toàn quyền</button><button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'print')">Chỉ xem và in</button><button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'update')">Cập nhật</button></div>
-          <label class="check-label perm-option">
-            <input type="checkbox" name="can_create" value="1">
-            <span class="perm-info">
-              <span class="perm-title">Tạo</span>
-              <span class="perm-desc">Thêm mới hồ sơ lý lịch thanh niên vào hệ thống và lưu tự động vào tệp Excel.</span>
-            </span>
-          </label>
-          <label class="check-label perm-option">
-            <input type="checkbox" name="can_read" value="1" checked>
-            <span class="perm-info">
-              <span class="perm-title">Xem</span>
-              <span class="perm-desc">Tra cứu, tìm kiếm, lọc danh sách hồ sơ; xem trước lý lịch và xuất/tải tệp Word.</span>
-            </span>
-          </label>
-          <label class="check-label perm-option">
-            <input type="checkbox" name="can_export" value="1">
-            <span class="perm-info">
-              <span class="perm-title">Xuất file</span>
-              <span class="perm-desc">Xuất tệp Excel (hàng loạt, theo diện). Quyền chỉ In (tạo Word) nằm trong quyền Xem.</span>
-            </span>
-          </label>
-          <label class="check-label perm-option">
-            <input type="checkbox" name="can_update" value="1">
-            <span class="perm-info">
-              <span class="perm-title">Sửa</span>
-              <span class="perm-desc">Chỉnh sửa thông tin hồ sơ thanh niên đã có trong hệ thống và lưu thay đổi vào Excel.</span>
-            </span>
-          </label>
-          <label class="check-label perm-option">
-            <input type="checkbox" name="can_delete" value="1">
-            <span class="perm-info">
-              <span class="perm-title">Xóa</span>
-              <span class="perm-desc">Xóa mềm hồ sơ: chỉ ẩn khỏi danh sách, vẫn còn trong tệp Excel và có thể khôi phục.</span>
-            </span>
-          </label>
+        <div class="permissions-box">
+          <div class="permissions-title">Phân quyền thao tác dữ liệu:</div>
+          <div class="checkbox-group vertical">
+            <div class="preset-bar">
+              <span class="muted" style="font-size:12px;">Chọn nhanh:</span>
+              <button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'full')">Toàn quyền</button>
+              <button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'print')">Chỉ xem và in</button>
+              <button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'update')">Cập nhật</button>
+            </div>
+            <label class="check-label perm-option">
+              <input type="checkbox" name="can_create" value="1">
+              <span class="perm-info">
+                <span class="perm-title">Tạo</span>
+                <span class="perm-desc">Thêm mới hồ sơ lý lịch thanh niên vào hệ thống và lưu tự động vào tệp Excel.</span>
+              </span>
+            </label>
+            <label class="check-label perm-option">
+              <input type="checkbox" name="can_read" value="1" checked>
+              <span class="perm-info">
+                <span class="perm-title">Xem</span>
+                <span class="perm-desc">Tra cứu, tìm kiếm, lọc danh sách hồ sơ; xem trước lý lịch và xuất/tải tệp Word.</span>
+              </span>
+            </label>
+            <label class="check-label perm-option">
+              <input type="checkbox" name="can_export" value="1">
+              <span class="perm-info">
+                <span class="perm-title">Xuất file</span>
+                <span class="perm-desc">Xuất tệp Excel (hàng loạt, theo diện). Quyền chỉ In (tạo Word) nằm trong quyền Xem.</span>
+              </span>
+            </label>
+            <label class="check-label perm-option">
+              <input type="checkbox" name="can_update" value="1">
+              <span class="perm-info">
+                <span class="perm-title">Sửa</span>
+                <span class="perm-desc">Chỉnh sửa thông tin hồ sơ thanh niên đã có trong hệ thống và lưu thay đổi vào Excel.</span>
+              </span>
+            </label>
+            <label class="check-label perm-option">
+              <input type="checkbox" name="can_delete" value="1">
+              <span class="perm-info">
+                <span class="perm-title">Xóa</span>
+                <span class="perm-desc">Xóa mềm hồ sơ: chỉ ẩn khỏi danh sách, vẫn còn trong tệp Excel và có thể khôi phục.</span>
+              </span>
+            </label>
+          </div>
         </div>
+
+        <p class="actions create-submit">
+          <button type="submit">Thêm người dùng</button>
+        </p>
+      </form>
+    </section>
+
+    <!-- Users list card -->
+    <section class="card users-list-card">
+      <h2>Danh sách người dùng và phân quyền</h2>
+      <p class="muted card-subtitle">💡 Nhấp vào dòng người dùng trong bảng để xem thông tin chi tiết và thao tác quản lý.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 38px;">ID</th>
+              <th>Tên đăng nhập</th>
+              <th>Vai trò</th>
+              <th>Quyền dữ liệu</th>
+              <th>Trạng thái</th>
+              <th>Ngày tạo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr class="user-row" onclick="openUserModal('user-modal-{{ u.id }}')" tabindex="0" role="button" aria-haspopup="dialog" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openUserModal('user-modal-{{ u.id }}');}" title="Nhấp để xem chi tiết và quản lý người dùng {{ u.username }}">
+              <td>{{ u.id }}</td>
+              <td><strong>{{ u.username }}</strong></td>
+              <td>
+                {% if u.role == 'admin' %}
+                  <span class="role-badge admin">Quản trị viên</span>
+                {% else %}
+                  <span class="role-badge user">Người dùng</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="perm-badges">
+                  {% if u.role == 'admin' %}
+                    <span class="perm-badge active" title="Quyền Tạo">Tạo</span>
+                    <span class="perm-badge active" title="Quyền Xem">Xem</span>
+                    <span class="perm-badge active" title="Quyền Sửa">Sửa</span>
+                    <span class="perm-badge active" title="Quyền Xóa">Xóa</span>
+                    <span class="perm-badge active" title="Quyền Xuất file">Xuất</span>
+                  {% else %}
+                    <span class="perm-badge {{ 'active' if u.can_create else 'inactive' }}" title="Quyền Tạo">Tạo</span>
+                    <span class="perm-badge {{ 'active' if u.can_read else 'inactive' }}" title="Quyền Xem">Xem</span>
+                    <span class="perm-badge {{ 'active' if u.can_update else 'inactive' }}" title="Quyền Sửa">Sửa</span>
+                    <span class="perm-badge {{ 'active' if u.can_delete else 'inactive' }}" title="Quyền Xóa">Xóa</span>
+                    <span class="perm-badge {{ 'active' if u.can_export else 'inactive' }}" title="Quyền Xuất file">Xuất</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                {% if u.role == 'admin' %}
+                  <span class="perm-badge active">Hoạt động</span>
+                {% elif u.must_change_password %}
+                  <span class="role-badge warning" title="Người dùng phải đổi mật khẩu khi đăng nhập lần tới">Cần đổi MK</span>
+                {% else %}
+                  <span class="role-badge user" title="Mật khẩu người dùng đã cài đặt">Đã cài MK</span>
+                {% endif %}
+              </td>
+              <td class="muted" style="font-size: 12px; white-space: nowrap;">{{ u.created_at[:19].replace('T', ' ') if u.created_at else '' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
-
-      <p class="actions" style="margin-top: 14px; margin-bottom: 0;">
-        <button type="submit">Thêm người dùng</button>
-      </p>
-    </form>
-  </section>
-
-  <!-- Users list card -->
-  <section class="card">
-    <h2>Danh sách người dùng và phân quyền</h2>
-    <p class="muted" style="margin-top: -4px; margin-bottom: 12px; font-size: 13.5px;">💡 Nhấp vào dòng người dùng trong bảng để xem thông tin chi tiết và thao tác quản lý.</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 50px;">ID</th>
-            <th>Tên đăng nhập</th>
-            <th style="width: 120px;">Vai trò</th>
-            <th>Quyền dữ liệu</th>
-            <th style="width: 130px;">Trạng thái</th>
-            <th>Ngày tạo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for u in users %}
-          <tr class="user-row" onclick="openUserModal('user-modal-{{ u.id }}')" tabindex="0" role="button" aria-haspopup="dialog" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openUserModal('user-modal-{{ u.id }}');}" title="Nhấp để xem chi tiết và quản lý người dùng {{ u.username }}">
-            <td>{{ u.id }}</td>
-            <td><strong>{{ u.username }}</strong></td>
-            <td>
-              {% if u.role == 'admin' %}
-                <span class="role-badge admin">Quản trị viên</span>
-              {% else %}
-                <span class="role-badge user">Người dùng</span>
-              {% endif %}
-            </td>
-            <td>
-              {% if u.role == 'admin' %}
-                <span class="perm-badge active" title="Quyền Tạo">Tạo</span>
-                <span class="perm-badge active" title="Quyền Xem">Xem</span>
-                <span class="perm-badge active" title="Quyền Sửa">Sửa</span>
-                <span class="perm-badge active" title="Quyền Xóa">Xóa</span>
-                <span class="perm-badge active" title="Quyền Xuất file">Xuất</span>
-                <span class="muted" style="margin-left: 6px; font-size: 13px;">(Toàn quyền)</span>
-              {% else %}
-                <span class="perm-badge {{ 'active' if u.can_create else 'inactive' }}" title="Quyền Tạo">Tạo</span>
-                <span class="perm-badge {{ 'active' if u.can_read else 'inactive' }}" title="Quyền Xem">Xem</span>
-                <span class="perm-badge {{ 'active' if u.can_update else 'inactive' }}" title="Quyền Sửa">Sửa</span>
-                <span class="perm-badge {{ 'active' if u.can_delete else 'inactive' }}" title="Quyền Xóa">Xóa</span>
-                <span class="perm-badge {{ 'active' if u.can_export else 'inactive' }}" title="Quyền Xuất file">Xuất</span>
-              {% endif %}
-            </td>
-            <td>
-              {% if u.role == 'admin' %}
-                <span class="perm-badge active">Hoạt động</span>
-              {% elif u.must_change_password %}
-                <span class="role-badge warning" title="Người dùng phải đổi mật khẩu khi đăng nhập lần tới">Cần đổi MK</span>
-              {% else %}
-                <span class="role-badge user" title="Mật khẩu người dùng đã cài đặt">Đã cài MK</span>
-              {% endif %}
-            </td>
-            <td class="muted" style="font-size: 13px;">{{ u.created_at[:19].replace('T', ' ') if u.created_at else '' }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <!-- Modals / Overlays for each user -->
   {% for u in users %}
@@ -336,8 +383,13 @@
             
             <div class="permissions-title" style="margin-bottom: 8px;">Phân quyền thao tác dữ liệu:</div>
             <div class="checkbox-group vertical" style="margin-bottom: 16px;">
-              <div class="preset-bar" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;"><span class="muted" style="font-size:13px;align-self:center;">Chọn nhanh:</span><button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'full')">Toàn quyền</button><button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'print')">Chỉ xem và in</button><button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'update')">Cập nhật</button></div>
-          <label class="check-label perm-option">
+              <div class="preset-bar">
+                <span class="muted" style="font-size:12.5px;">Chọn nhanh:</span>
+                <button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'full')">Toàn quyền</button>
+                <button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'print')">Chỉ xem và in</button>
+                <button type="button" class="button secondary" onclick="applyPermissionPreset(this, 'update')">Cập nhật</button>
+              </div>
+              <label class="check-label perm-option">
                 <input type="checkbox" name="can_create" value="1" {% if u.can_create %}checked{% endif %}>
                 <span class="perm-info">
                   <span class="perm-title">Tạo</span>
@@ -351,13 +403,13 @@
                   <span class="perm-desc">Tra cứu danh sách, xem trước lý lịch và xuất tệp Word.</span>
                 </span>
               </label>
-          <label class="check-label perm-option">
-            <input type="checkbox" name="can_export" value="1" {% if u.can_export %}checked{% endif %}>
-            <span class="perm-info">
-              <span class="perm-title">Xuất file</span>
-              <span class="perm-desc">Xuất tệp Excel (hàng loạt, theo diện). Quyền chỉ In (tạo Word) nằm trong quyền Xem.</span>
-            </span>
-          </label>
+              <label class="check-label perm-option">
+                <input type="checkbox" name="can_export" value="1" {% if u.can_export %}checked{% endif %}>
+                <span class="perm-info">
+                  <span class="perm-title">Xuất file</span>
+                  <span class="perm-desc">Xuất tệp Excel (hàng loạt, theo diện). Quyền chỉ In (tạo Word) nằm trong quyền Xem.</span>
+                </span>
+              </label>
               <label class="check-label perm-option">
                 <input type="checkbox" name="can_update" value="1" {% if u.can_update %}checked{% endif %}>
                 <span class="perm-info">
@@ -440,14 +492,14 @@
       }
     });
   </script>
-<script>
-  function applyPermissionPreset(button, preset) {
-    var form = button.closest('form');
-    var presets = {full: ['create', 'read', 'update', 'delete', 'export'], print: ['read'], update: ['create', 'read', 'update']};
-    ['create', 'read', 'update', 'delete', 'export'].forEach(function (name) {
-      var box = form.querySelector('input[name="can_' + name + '"]');
-      if (box) box.checked = presets[preset].indexOf(name) !== -1;
-    });
-  }
-</script>
+  <script>
+    function applyPermissionPreset(button, preset) {
+      var form = button.closest('form');
+      var presets = {full: ['create', 'read', 'update', 'delete', 'export'], print: ['read'], update: ['create', 'read', 'update']};
+      ['create', 'read', 'update', 'delete', 'export'].forEach(function (name) {
+        var box = form.querySelector('input[name="can_' + name + '"]');
+        if (box) box.checked = presets[preset].indexOf(name) !== -1;
+      });
+    }
+  </script>
 {% endblock %}
