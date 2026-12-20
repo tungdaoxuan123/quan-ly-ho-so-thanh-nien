@@ -186,6 +186,16 @@ class HeaderNavigationTests(unittest.TestCase):
         self.assertIsNotNone(active_match)
         self.assertIn("Đổi mật khẩu bắt buộc", active_match.group(1))
 
+    def test_favicon_and_header_brand_logo(self):
+        with self.client.get("/favicon.ico") as resp:
+            self.assertEqual(resp.status_code, 200)
+            self.assertGreater(len(resp.data), 0)
+
+        login_html = self.client.get("/login").get_data(as_text=True)
+        self.assertIn('rel="icon"', login_html)
+        self.assertIn('/static/img/favicon.ico', login_html)
+        self.assertIn('class="brand-mark-img"', login_html)
+
 
 if __name__ == "__main__":
     unittest.main()

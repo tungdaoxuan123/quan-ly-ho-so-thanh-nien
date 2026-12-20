@@ -35,7 +35,7 @@ Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền form tạo hồ sơ mới, nếu đã có thì chỉ được xem — khách không sửa được.
 
-Ứng dụng mặc định lắng nghe trên `0.0.0.0:3000` (HTTP) để các máy trong cùng mạng truy cập. Mở `QuanLyHoSoThanhNien.exe` hoặc chạy `run.py` / `bash scripts/run_lan.sh`, rồi nhập địa chỉ dạng `http://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
+Ứng dụng mặc định lắng nghe trên `0.0.0.0:3000` (HTTP) để các máy trong cùng mạng truy cập. Mở `QuanLyHoSoThanhNien.exe` hoặc chạy `run.py` / `bash scripts/run.sh`, rồi nhập địa chỉ dạng `http://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
 
 Nếu tài khoản quản trị vẫn dùng mật khẩu mặc định, ứng dụng sẽ hỏi đặt mật khẩu mới (ít nhất 8 ký tự) ngay trong cửa sổ dòng lệnh trước khi mở cho người khác. Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
@@ -47,10 +47,7 @@ Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có s�
 2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu ứng dụng hỏi đặt mật khẩu quản trị mới.
 3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `http://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chạy `bash scripts/open_firewall.sh` với quyền quản trị.
 
-**Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người — chọn một trong hai:
-
-- **Qua script:** chạy `bash scripts/set_static_ip.sh` (với quyền quản trị). Máy giữ luôn IP đang có và hiện địa chỉ cho điện thoại. Muốn bỏ (ví dụ mang máy sang wifi khác): chạy `bash scripts/reset_dhcp_ip.sh`. Lưu ý: router không biết IP này đã có chủ, nên hiếm khi có thể cấp trùng cho thiết bị khác; nếu bị trùng, dùng cách dưới.
-- **Giữ IP trên router (chắc chắn nhất):** vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
+**Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người: vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
 
 ### Điện thoại Android: Chrome không vào được (trình duyệt khác vào được)
 
@@ -60,11 +57,9 @@ Khi Chrome báo *không thể truy cập trang web* thì điện thoại đang c
 2. **Quyền mạng cục bộ của Chrome:** *Cài đặt → Ứng dụng → Chrome → Quyền* → cho phép *Thiết bị ở gần* / *Mạng cục bộ* (nếu có). Khi Chrome hỏi có cho truy cập thiết bị trong mạng cục bộ không, chọn *Cho phép*.
 3. **Chặn mạng theo ứng dụng** (Xiaomi, Oppo, Realme, Vivo…): *Cài đặt → Ứng dụng → Chrome → Dữ liệu di động & Wi-Fi* → cho phép Wi-Fi. Tắt VPN, trình chặn quảng cáo, và *Cài đặt → Mạng → DNS riêng tư* đặt về *Tắt/Tự động*.
 
-### Đưa ra Internet (một nút)
+### Đưa ra Internet
 
-Wifi công ty thường chặn các máy nói chuyện với nhau, hoặc người dùng ở ngoài mạng. Khi đó chạy `bash scripts/run_online.sh` trong thư mục mã nguồn. Cài `cloudflared` một lần bằng `winget install Cloudflare.cloudflared`.
-
-File này sẽ: hỏi đặt mật khẩu admin mới nếu còn mật khẩu mặc định, bật ứng dụng (chỉ nghe ở `127.0.0.1`), rồi mở đường hầm Cloudflare và in địa chỉ `https://….trycloudflare.com` để gửi cho mọi người (khách tra cứu thêm `/tra-cuu`). Địa chỉ đổi mỗi lần bật; đóng cửa sổ là tắt truy cập từ ngoài. Máy phải đang mở.
+Nếu cần mở từ ngoài mạng nội bộ, có thể dùng `cloudflared` (cài bằng `winget install Cloudflare.cloudflared`) kết hợp với biến môi trường `QLHS_ONLINE=1` và `QLHS_HOST=127.0.0.1` để mở đường hầm tới `http://127.0.0.1:3000`.
 
 Chế độ online (`QLHS_ONLINE=1`) tắt giới hạn mạng nội bộ nên bảo vệ bằng: bắt buộc đăng nhập, khóa 15 phút sau 5 lần sai mật khẩu, giới hạn 30 lượt tra cứu CCCD/10 phút và 5 hồ sơ khách tạo/giờ cho mỗi địa chỉ, cookie phiên chỉ gửi qua https.
 
@@ -91,11 +86,11 @@ Chạy `bash scripts/build_windows.sh` trên máy Windows có Python và kết n
 2. Dùng ô tìm kiếm để tra cứu theo họ tên, STT, CCCD hoặc nội dung hồ sơ. Mở `Bộ lọc nâng cao` khi cần lọc theo năm sinh, nghề nghiệp, học vấn, dân tộc, tôn giáo hoặc địa chỉ.
 3. Chọn `Sửa` để cập nhật hồ sơ, hoặc `Thêm hồ sơ` để tạo người mới. Hồ sơ mới được cấp STT kế tiếp.
 4. Lưu và đóng Excel trước khi bấm `Lưu vào Excel` trong ứng dụng. Khi cần sao lưu, quản trị viên bấm **Sao lưu Excel** trên trang danh sách. Ứng dụng tạo tệp `.backup-YYYYMMDD-HHMMSS.xlsx` cạnh file đang dùng trên máy chủ. Mỗi lần bấm lưu một bản của dữ liệu tại thời điểm đó, còn các thao tác cập nhật hồ sơ không tự tạo bản sao.
-5. Chọn `Tạo Word`. Tệp được tải về trình duyệt và lưu tại thư mục `Hồ sơ thanh niên đã tạo` cạnh tệp Excel, với tên `STT - Họ tên.docx`.
+5. Chọn `Tạo Word`. Tệp được tải về trình duyệt và lưu tạm tại thư mục `Hồ sơ thanh niên đã tạo` cạnh tệp Excel, với tên `STT - Họ tên.docx`. Các tệp `.docx` cũ quá 1 ngày trong thư mục này sẽ được tự động xóa.
 
 Nếu một người khác đã lưu thay đổi trong Excel, bấm `Làm mới`. Ứng dụng cũng tự phát hiện tệp đã thay đổi và đồng bộ lại SQLite. Khi tệp thay đổi trong lúc đang sửa hồ sơ, ứng dụng sẽ yêu cầu mở lại hồ sơ để tránh ghi đè dữ liệu mới.
 
-Cơ sở dữ liệu SQLite `cache.sqlite3` và `settings.json` nằm trong thư mục của ứng dụng, cạnh `run.py` hoặc `QuanLyHoSoThanhNien.exe`. Nếu thư mục đó không ghi được, ứng dụng thử `%LOCALAPPDATA%\Quan_Ly_Ho_So_Thanh_Nien`, rồi đến thư mục tạm. Hãy sao lưu `cache.sqlite3` cùng tệp Excel để giữ **Diện, Khu phố và thông tin tài liệu liên quan**. Ứng dụng có thể dựng lại danh sách hồ sơ từ Excel.
+Các tệp dữ liệu sinh ra khi chạy (`cache.sqlite3`, `audit.sqlite3`, `users.db` và `settings.json`) nằm trong thư mục `data/` cạnh `run.py` hoặc `QuanLyHoSoThanhNien.exe`. Nếu thư mục đó không ghi được, ứng dụng thử `%LOCALAPPDATA%\Quan_Ly_Ho_So_Thanh_Nien`, rồi đến thư mục tạm. Hãy sao lưu thư mục `data/` cùng tệp Excel để giữ **Diện, Khu phố, tài khoản và nhật ký**. Ứng dụng có thể dựng lại danh sách hồ sơ từ Excel.
 
 ## Lưu ý về tệp Excel
 

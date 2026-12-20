@@ -13,10 +13,11 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="topbar-brand" href="{{ brand_href }}">
-      <span class="brand-mark" aria-hidden="true">HS</span>
+      <span class="brand-mark" aria-hidden="true">
+        <img class="brand-mark-img" src="{{ url_for('static', filename='img/favicon.ico') }}" alt="" width="34" height="34">
+      </span>
       <span class="topbar-titles">
         <span class="topbar-title">Quản lý hồ sơ thanh niên</span>
-        <span class="topbar-sub">Tra cứu, cập nhật hồ sơ và tạo tệp Word từ Excel</span>
       </span>
     </a>
 

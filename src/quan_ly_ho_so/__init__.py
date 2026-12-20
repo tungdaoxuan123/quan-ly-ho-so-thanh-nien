@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from flask import Flask, abort, g, jsonify, redirect, request, url_for
+from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory, url_for
 
 from quan_ly_ho_so.auth import (
     DEFAULT_SESSION_LIFETIME_DAYS,
@@ -82,6 +82,7 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
             "auth.login_post",
             "auth.logout",
             "static",
+            "favicon",
             "guest.guest_lookup",
             "guest.guest_lookup_post",
             "guest.guest_start_create",
@@ -155,6 +156,14 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
                 },
             )
         return response
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return send_from_directory(
+            Path(app.static_folder) / "img",
+            "favicon.ico",
+            mimetype="image/x-icon",
+        )
 
     @app.errorhandler(413)
     def request_too_large(error):

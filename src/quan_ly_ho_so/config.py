@@ -14,6 +14,7 @@ def resource_dir():
 
 
 BASE_DIR = resource_dir()
+DATA_DIR = BASE_DIR / "data"
 RESOURCES_DIR = BASE_DIR / "resources"
 UPLOAD_DIR = BASE_DIR / "uploads"
 TEMPLATE = RESOURCES_DIR / "Mau_Ho_So_Thanh_Nien.docx"
@@ -22,6 +23,7 @@ DIEN_TEMPLATE_DIR = RESOURCES_DIR / "template"
 # Related paperwork (photos, PDFs, converted Word files), one folder per CCCD.
 DOCUMENT_DIR = BASE_DIR / "Tài liệu liên quan"
 DEFAULT_OUTPUT_NAME = "Hồ sơ thanh niên đã tạo"
+DOCX_CACHE_MAX_AGE_SECONDS = 24 * 60 * 60
 MAX_RECORDS_PER_PAGE = 50
 # A per-diện export covers the whole workbook, not one page of it.
 MAX_EXPORT_RECORDS = 100000

@@ -662,14 +662,14 @@ class AuthAndPermissionsTests(unittest.TestCase):
         # Clear test override temporarily to verify production default behavior
         set_auth_database_path(None)
         try:
-            # Without AUTH_DB_PATH, default is BASE_DIR / "users.db"
+            # Without AUTH_DB_PATH, default is BASE_DIR / "data" / "users.db"
             old_env = os.environ.pop("AUTH_DB_PATH", None)
             default_path = auth_database_path()
-            self.assertEqual(default_path, (BASE_DIR / "users.db").resolve())
+            self.assertEqual(default_path, (BASE_DIR / "data" / "users.db").resolve())
 
             # Changing the workbook cache database in state does NOT affect auth database path
             app.state["database"] = Path("/some/custom/path/cache.sqlite3")
-            self.assertEqual(auth_database_path(), (BASE_DIR / "users.db").resolve())
+            self.assertEqual(auth_database_path(), (BASE_DIR / "data" / "users.db").resolve())
 
             # Setting AUTH_DB_PATH in env overrides the database path at project root
             os.environ["AUTH_DB_PATH"] = "custom_users.db"

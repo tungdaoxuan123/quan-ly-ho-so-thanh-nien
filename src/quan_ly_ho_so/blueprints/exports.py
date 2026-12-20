@@ -19,7 +19,7 @@ from quan_ly_ho_so.config import (
 from quan_ly_ho_so.forms.enums import NvqsStatus
 from quan_ly_ho_so.services.security import valid_csrf
 from quan_ly_ho_so.state import state
-from quan_ly_ho_so.word.export import build_document, combine_booklet, unique_output_path
+from quan_ly_ho_so.word.export import build_document, cleanup_expired_docx, combine_booklet, unique_output_path
 from quan_ly_ho_so.workbook.cache import find_record, query_records
 from quan_ly_ho_so.workbook.dien_export import DIEN_TEMPLATES, build_dien_workbook
 from quan_ly_ho_so.workbook.list_export import build_list_workbook
@@ -40,6 +40,7 @@ def generate(stt):
         flash("Không tìm thấy hồ sơ. Hãy làm mới tệp Excel và thử lại.", "error")
         return redirect(url_for("main.index"))
     output_dir = state["workbook"].parent / DEFAULT_OUTPUT_NAME
+    cleanup_expired_docx(output_dir)
     try:
         document, values = build_document(state["workbook"], state["sheet"], record["row"], TEMPLATE)
         booklet = combine_booklet([document], TEMPLATE)
@@ -80,6 +81,7 @@ def generate_batch():
         return redirect(url_for("main.index"))
 
     output_dir = state["workbook"].parent / DEFAULT_OUTPUT_NAME
+    cleanup_expired_docx(output_dir)
     try:
         docs = [
             build_document(state["workbook"], state["sheet"], record["row"], TEMPLATE)[0] for record in records

@@ -24,6 +24,7 @@ from quan_ly_ho_so.auth import (
     update_user,
 )
 from quan_ly_ho_so.config import (
+    BASE_DIR,
     DEFAULT_OUTPUT_NAME,
     FORM_GROUPS,
     LIST_TEMPLATE,
@@ -48,6 +49,7 @@ from quan_ly_ho_so.utils.console_log import (
     supports_color,
 )
 from quan_ly_ho_so.utils.text import fold
+from quan_ly_ho_so.word.export import cleanup_expired_docx
 from quan_ly_ho_so.workbook.cache import (
     database_record_count,
     find_record,
@@ -119,6 +121,7 @@ def main():
     shared = host not in ("127.0.0.1", "localhost", "::1")
     if shared or online_mode():
         ensure_admin_password()
+    cleanup_expired_docx(BASE_DIR / DEFAULT_OUTPUT_NAME)
     load_saved_workbook()
     address = None
     if shared and not online_mode():

@@ -3,13 +3,17 @@
 
 import argparse
 import copy
+import logging
 import re
+import time
 from pathlib import Path
 
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.text.run import Run
 from openpyxl import load_workbook
+
+from quan_ly_ho_so.config import DOCX_CACHE_MAX_AGE_SECONDS
 
 WORD_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 TOKEN = re.compile(r"\{\{(\w+)\}\}")
@@ -66,6 +70,25 @@ def unique_output_path(output_dir, name, suffix=".docx"):
         if not candidate.exists():
             return candidate
         number += 1
+
+
+def cleanup_expired_docx(output_dir, max_age_seconds=DOCX_CACHE_MAX_AGE_SECONDS, now=None):
+    """Remove cached .docx files in output_dir older than max_age_seconds (default: 1 day)."""
+    directory = Path(output_dir)
+    if not directory.is_dir():
+        return 0
+    cutoff = (time.time() if now is None else now) - max_age_seconds
+    removed = 0
+    for entry in directory.iterdir():
+        if entry.suffix.lower() != ".docx" or not entry.is_file():
+            continue
+        try:
+            if entry.stat().st_mtime < cutoff:
+                entry.unlink(missing_ok=True)
+                removed += 1
+        except OSError as error:
+            logging.warning("Could not remove expired cached Word file %s: %s", entry, error)
+    return removed
 
 
 def build_document(workbook_path, sheet_name, row_number, template_path):

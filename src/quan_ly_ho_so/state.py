@@ -6,7 +6,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from quan_ly_ho_so.config import BASE_DIR
+from quan_ly_ho_so.config import DATA_DIR
 from quan_ly_ho_so.errors import WorkbookError
 
 state = {
@@ -25,12 +25,12 @@ _settings_file = None
 
 
 def settings_path():
-    """Return a writable path for settings and the SQLite database.
+    """Return a writable path for settings and the SQLite databases.
 
-    They live beside the application, so the manager's data travels with the folder. If that
-    folder is read-only (for example under Program Files), fall back to the per-user
-    application-data folder, then to the temp folder, rather than preventing the workbook
-    from loading altogether.
+    They live inside the `data/` folder beside the application, so runtime data stays
+    grouped and travels with the folder. If that folder is read-only (for example under
+    Program Files), fall back to the per-user application-data folder, then to the temp
+    folder, rather than preventing the workbook from loading altogether.
     """
     global _settings_file
     if _settings_file is not None:
@@ -38,7 +38,7 @@ def settings_path():
 
     root = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 
-    preferred = BASE_DIR
+    preferred = DATA_DIR
     fallbacks = (root / "Quan_Ly_Ho_So_Thanh_Nien", Path(tempfile.gettempdir()) / "Quan_Ly_Ho_So_Thanh_Nien")
     for directory in (preferred, *fallbacks):
         try:

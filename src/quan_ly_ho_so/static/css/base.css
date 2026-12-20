@@ -48,14 +48,19 @@ h2 { font-size: 17px; margin: 0 0 6px; }
   width: 38px;
   height: 38px;
   flex: none;
+  padding: 2px;
   border-radius: 10px;
   background: rgba(255, 255, 255, .14);
   color: #fff;
   display: grid;
   place-items: center;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: .04em;
+  overflow: hidden;
+}
+.brand-mark-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 .topbar-titles { display: flex; flex-direction: column; min-width: 0; }
 .topbar-title { color: #fff; font-weight: 700; font-size: 17px; line-height: 1.25; }

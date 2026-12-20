@@ -6,6 +6,7 @@ __pycache__/
 .temp/
 
 # Local application data
+/data/
 /.quan_ly_ho_so_data/
 /QuanLyHoSo-Windows-Offline/
 uploads/

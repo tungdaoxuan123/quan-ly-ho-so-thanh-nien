@@ -76,7 +76,7 @@ def set_auth_database_path(path: Optional[Union[Path, str]]) -> None:
 def auth_database_path() -> Path:
     """Return the SQLite database path for user authentication.
 
-    Located at the main project directory, NOT based on Excel files or cache paths.
+    Lives in the application's runtime data folder (`data/users.db` by default).
     Can be configured via AUTH_DB_PATH in the .env file.
     """
     if _auth_database_override is not None:
@@ -89,7 +89,7 @@ def auth_database_path() -> Path:
             path = BASE_DIR / path
         return path.resolve()
 
-    return (BASE_DIR / "users.db").resolve()
+    return settings_path().with_name("users.db").resolve()
 
 
 def get_persistent_secret_key() -> str:
