@@ -51,7 +51,12 @@ jobs:
         run: |
           $setups = @(Get-ChildItem -LiteralPath dist/production-ci -File -Filter 'QuanLyHoSoThanhNien-Setup-*.exe')
           if ($setups.Count -ne 1) { throw 'Expected one production setup executable.' }
-          ./tests/check_production_installer.ps1 -InstallerPath $setups[0].FullName
+          try {
+            ./tests/check_production_installer.ps1 -InstallerPath $setups[0].FullName
+          } catch {
+            Write-Host "::error title=Production installer verification::$($_.Exception.Message)"
+            throw
+          }
 
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.1'
