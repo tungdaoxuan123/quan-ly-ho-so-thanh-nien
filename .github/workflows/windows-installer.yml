@@ -1,0 +1,82 @@
+name: Windows production installer
+
+on:
+  push:
+    branches: [integration/windows-installer]
+    tags: [v1.0.1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Prepare NSIS 3.13
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'nsis-3.13'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $package = Join-Path $root 'nsis.portable.zip'
+          Invoke-WebRequest -Uri 'https://community.chocolatey.org/api/v2/package/nsis.portable/3.13.0' -OutFile $package
+          Expand-Archive -LiteralPath $package -DestinationPath $root
+          $archive = Join-Path $root 'tools/nsis-3.13.zip'
+          $expected = 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+            throw 'Unexpected NSIS archive checksum.'
+          }
+          $compilerRoot = Join-Path $root 'compiler'
+          Expand-Archive -LiteralPath $archive -DestinationPath $compilerRoot
+          $compiler = Join-Path $compilerRoot 'nsis-3.13/makensis.exe'
+          if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'The NSIS compiler is missing.' }
+          "MAKENSIS_PATH=$compiler" >> $env:GITHUB_ENV
+
+      - name: Build production installer
+        shell: pwsh
+        run: |
+          ./scripts/build_installer.ps1 -PythonPath (Get-Command python.exe).Source `
+            -MakeNsisPath $env:MAKENSIS_PATH -OutputDirectory dist/production-ci
+
+      - name: Test production install, upgrade, and uninstall
+        shell: pwsh
+        run: |
+          $setups = @(Get-ChildItem -LiteralPath dist/production-ci -File -Filter 'QuanLyHoSoThanhNien-Setup-*.exe')
+          if ($setups.Count -ne 1) { throw 'Expected one production setup executable.' }
+          ./tests/check_production_installer.ps1 -InstallerPath $setups[0].FullName
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.1'
+        with:
+          name: windows-installer-v1.0.1
+          path: dist/production-ci/QuanLyHoSoThanhNien-Setup-1.0.1.exe
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.0.1'
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: windows-installer-v1.0.1
+          path: release
+      - name: Publish the verified installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.1 './release/QuanLyHoSoThanhNien-Setup-1.0.1.exe' `
+            --repo $env:GITHUB_REPOSITORY --verify-tag --title 'v1.0.1' --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw "GitHub release failed with exit code $LASTEXITCODE." }

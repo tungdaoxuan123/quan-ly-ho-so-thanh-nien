@@ -73,7 +73,7 @@ Nếu đang truy cập từ máy khác hoặc hộp chọn tệp không mở, t�
 
 ### 1. Bộ cài đặt Windows (NSIS Setup `.exe` — Khuyên dùng cho máy triển khai)
 
-Cài [NSIS 3.x](https://nsis.sourceforge.io/) (hoặc `winget install NSIS.NSIS`), rồi chạy từ PowerShell:
+Cài [NSIS 3.12 trở lên](https://nsis.sourceforge.io/Download/) (hoặc `winget install NSIS.NSIS`), rồi chạy từ PowerShell:
 
 ```powershell
 .\scripts\build_installer.ps1
