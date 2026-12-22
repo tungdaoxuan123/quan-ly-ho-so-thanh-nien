@@ -9,7 +9,7 @@ from flask import Flask
 from openpyxl import Workbook, load_workbook
 
 import quan_ly_ho_so.app as app
-from quan_ly_ho_so.config import BASE_DIR
+from quan_ly_ho_so.config import BASE_DIR, DEFAULT_OUTPUT_NAME
 from quan_ly_ho_so.auth import (
     DEFAULT_ADMIN_PASSWORD,
     DEFAULT_ADMIN_USERNAME,
@@ -431,9 +431,9 @@ class AuthAndPermissionsTests(unittest.TestCase):
             self.assertIn("Bạn không có quyền", response.get_data(as_text=True), url)
         self.assertEqual(app.query_records("", {}, limit=50, offset=0)[1], 3)
         self.assertEqual(app.query_records("", {"dien": ["DAN_QUAN"]}, limit=50, offset=0)[1], 0)
-        self.assertEqual(list(self.workbook_path.parent.glob(f"{app.DEFAULT_OUTPUT_NAME}/*.xlsx")), [])
+        self.assertEqual(list(self.workbook_path.parent.glob(f"{DEFAULT_OUTPUT_NAME}/*.xlsx")), [])
         # An Excel file that exists on disk cannot be fetched through /downloads either.
-        output_dir = self.workbook_path.parent / app.DEFAULT_OUTPUT_NAME
+        output_dir = self.workbook_path.parent / DEFAULT_OUTPUT_NAME
         output_dir.mkdir(exist_ok=True)
         (output_dir / "ds.xlsx").write_bytes(b"x")
         app.state["last_output_dir"] = output_dir
@@ -479,7 +479,7 @@ class AuthAndPermissionsTests(unittest.TestCase):
 
         client.post("/bulk/dien", data={"csrf_token": csrf, "stt": ["1"], "bulk_dien": "DAN_QUAN"})
         client.post("/export/batch", data={"csrf_token": csrf, "stt": ["1"]})
-        self.assertEqual(len(list((self.workbook_path.parent / app.DEFAULT_OUTPUT_NAME).glob("*.xlsx"))), 1)
+        self.assertEqual(len(list((self.workbook_path.parent / DEFAULT_OUTPUT_NAME).glob("*.xlsx"))), 1)
         entries, _ = get_audit_logs()
         by_action = {entry["action"]: entry for entry in entries}
         self.assertEqual(by_action["update"]["username"], "exporter")

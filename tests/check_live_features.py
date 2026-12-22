@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import shutil
 import socket
+import ssl
 import sqlite3
 import subprocess
 import sys
@@ -31,6 +32,9 @@ from tests.test_quan_ly_ho_so import create_test_workbook
 from openpyxl import Workbook, load_workbook
 from PIL import Image
 from docx import Document
+
+
+TEST_ADMIN_PASSWORD = "LiveAdmin123!"
 
 
 class Form(HTMLParser):
@@ -103,7 +107,7 @@ class Client:
     def post(self, path, data=None, files=None, token=None):
         return self.page(path, {"csrf_token": token or self.token(), **(data or {})}, files)
 
-    def login(self, username="admin", password="admin123"):
+    def login(self, username="admin", password=TEST_ADMIN_PASSWORD):
         return self.post("/login", {"username": username, "password": password}, token=self.token("/login"))
 
 
@@ -115,6 +119,8 @@ class LiveFeatures(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory(prefix="qlhs-live-features-")
         cls.root = Path(cls.temp.name)
         cls.folder = cls.root / "QuanLyHoSoThanhNien"
+        cls.storage = cls.root / "runtime"
+        cls.data = cls.storage / "data"
         shutil.copytree(cls.package, cls.folder)
         for name in ("users.db", "cache.sqlite3", "audit.sqlite3", "settings.json"):
             if (cls.folder / name).exists():
@@ -129,11 +135,24 @@ class LiveFeatures(unittest.TestCase):
             cls.port = sock.getsockname()[1]
         cls.base = f"http://127.0.0.1:{cls.port}"
         cls.env = {k: v for k, v in os.environ.items() if not k.startswith(("QLHS_", "FLASK_", "PYTHON", "DEFAULT_", "AUTH_DB", "SECRET_KEY"))}
-        cls.env.update(OPEN_BROWSER="0", FLASK_RUN_PORT=str(cls.port), QLHS_HOST="127.0.0.1")
+        cls.env.update(
+            OPEN_BROWSER="0", FLASK_RUN_PORT=str(cls.port), QLHS_HOST="127.0.0.1",
+            QLHS_DATA_DIR=str(cls.storage),
+        )
         cls.log = (cls.root / "server.log").open("ab")
         cls.start()
         cls.admin = Client(cls.base)
-        cls.admin.login()
+        cls.admin.login(password="admin123")
+        status, url, _, _ = cls.admin.request("/")
+        if status != 200 or not url.endswith("/force-change-password"):
+            raise AssertionError("Fresh admin was not required to change its default password")
+        cls.admin.post(
+            "/force-change-password",
+            {"new_password": TEST_ADMIN_PASSWORD, "confirm_password": TEST_ADMIN_PASSWORD},
+            token=cls.admin.token("/force-change-password"),
+        )
+        if cls.admin.request("/admin")[1] != cls.base + "/admin":
+            raise AssertionError("Fresh admin could not sign in after changing its password")
 
     @classmethod
     def start(cls):
@@ -171,7 +190,7 @@ class LiveFeatures(unittest.TestCase):
 
     @property
     def source(self):
-        return Path(json.loads((self.folder / "settings.json").read_text(encoding="utf-8"))["workbook"])
+        return Path(json.loads((self.data / "settings.json").read_text(encoding="utf-8"))["workbook"])
 
     def field(self, header):
         return f"column_{self.columns[header]}"
@@ -193,7 +212,7 @@ class LiveFeatures(unittest.TestCase):
     def create_staff(self, username, permissions):
         html = self.admin.post("/admin/users/create", {"username": username, **{f"can_{p}": "1" for p in permissions}})
         self.assertIn("Đã tạo người dùng", html)
-        with sqlite3.connect(self.folder / "users.db") as db:
+        with sqlite3.connect(self.data / "users.db") as db:
             uid = db.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()[0]
         user = Client(self.base)
         html = user.login(username, "123456")
@@ -216,7 +235,7 @@ class LiveFeatures(unittest.TestCase):
             self.guest.login("does_not_exist", "wrong")
         status, _, _, _ = self.guest.request("/login", {"csrf_token": self.guest.token("/login"), "username": "does_not_exist", "password": "wrong"})
         self.assertEqual(status, 429)
-        self.guest.post("/login", {"username": "admin", "password": "admin123", "next": "//evil.invalid/"}, token=self.guest.token("/login"))
+        self.guest.post("/login", {"username": "admin", "password": TEST_ADMIN_PASSWORD, "next": "//example.invalid/"}, token=self.guest.token("/login"))
         self.assertIn(self.base, self.guest.request("/")[1])
 
     def test_03_user_lifecycle(self):
@@ -268,7 +287,7 @@ class LiveFeatures(unittest.TestCase):
         self.assertIn("hết hạn", self.admin.post("/load", files=[("workbook", "bad.xlsx", b"x")], token="bad"))
         self.admin.post("/load", files=[("workbook", "Hồ sơ 2027.xlsx", before)])
         self.assertEqual(first.read_bytes(), before)
-        self.assertIn("flask_secret_key", json.loads((self.folder / "settings.json").read_text(encoding="utf-8")))
+        self.assertIn("flask_secret_key", json.loads((self.data / "settings.json").read_text(encoding="utf-8")))
 
     def test_07_search_filters_page_edges(self):
         for query, name in (("nguyen", "Nguyễn Văn An"), ("trần thị", "Trần Thị Bình"), ("001203000003", "Phan Trần Gia Huy")):
@@ -431,7 +450,7 @@ class LiveFeatures(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), before)
         self.admin.post("/import/ca", files=[("ca_files", "ca.xlsx", self.ca_content())])
         self.admin.post("/import/ca/confirm")
-        self.assertIn("HỒ SƠ CA MỚI", self.admin.page("/"))
+        self.assertIn("Hồ Sơ Ca Mới", self.admin.page("/"))
         self.assertEqual(self.record()["Nghề nghiệp"], "Kỹ sư CA")
         self.assertEqual(self.record()["Thường trú"], "Hà Nội")
         self.assertEqual(json.loads(self.admin.page("/api/status"))["record_count"], 4)
@@ -439,7 +458,7 @@ class LiveFeatures(unittest.TestCase):
     def test_16_ca_only_add_and_invalid_file(self):
         self.admin.post("/import/ca", files=[("ca_files", "ca.xlsx", self.ca_content())])
         self.admin.post("/import/ca/confirm", {"only_add": "1"})
-        self.assertIn("HỒ SƠ CA MỚI", self.admin.page("/"))
+        self.assertIn("Hồ Sơ Ca Mới", self.admin.page("/"))
         self.assertEqual(self.record()["Nghề nghiệp"], "Sinh viên")
         before = self.source.read_bytes()
         html = self.admin.post("/import/ca", files=[("ca_files", "broken.xlsx", b"bad")])
@@ -469,13 +488,14 @@ class LiveFeatures(unittest.TestCase):
 
     def test_18_approval_accept_and_reject(self):
         before = self.source.read_bytes()
+        original_name = self.record()["TÊN THƯỜNG DÙNG"]
         rid = self.submit_update("Công việc đã duyệt")
         self.assertEqual(self.source.read_bytes(), before)
         token = self.guest.token("/tra-cuu")
         self.assertIn("tạm thời", self.guest.post("/tra-cuu/update", {"cccd": "001205000001", self.field("Nghề nghiệp"): "Spam"}, token=token))
         self.assertIn("PHÊ DUYỆT", self.admin.post(f"/admin/requests/{rid}/review", {"action": "approve"}))
         self.assertEqual(self.record()["Nghề nghiệp"], "Công việc đã duyệt")
-        self.assertEqual(self.record()["TÊN THƯỜNG DÙNG"], "Nguyễn Văn An")
+        self.assertEqual(self.record()["TÊN THƯỜNG DÙNG"], original_name)
         rid = self.submit_update("Phải từ chối")
         before = self.source.read_bytes()
         self.assertIn("TỪ CHỐI", self.admin.post(f"/admin/requests/{rid}/review", {"action": "reject", "note": "Test only"}))
@@ -512,13 +532,13 @@ class LiveFeatures(unittest.TestCase):
 
     def test_22_restart_persists_source_and_session(self):
         source = self.source
-        settings_before = json.loads((self.folder / "settings.json").read_text(encoding="utf-8"))
+        settings_before = json.loads((self.data / "settings.json").read_text(encoding="utf-8"))
         self.stop()
         self.start()
         self.assertIn("Xin chào", self.admin.page("/"))
         self.assertIn("Nguyễn Văn An", self.admin.page("/"))
         self.assertEqual(self.source, source)
-        settings_after = json.loads((self.folder / "settings.json").read_text(encoding="utf-8"))
+        settings_after = json.loads((self.data / "settings.json").read_text(encoding="utf-8"))
         self.assertEqual(settings_before["flask_secret_key"], settings_after["flask_secret_key"])
 
     def test_23_guest_cannot_create_different_citizen_id_from_lookup(self):
@@ -660,31 +680,27 @@ class LiveFeatures(unittest.TestCase):
         self.assertIn("đã thay đổi từ lúc xem trước", self.admin.post("/import/ca/confirm"))
         self.assertEqual(self.source.read_bytes(), before)
 
-    def test_36_packaged_lan_http_binding(self):
-        # With no host override, the Windows EXE must bind to every interface (0.0.0.0) over plain HTTP.
-        # Connecting via a second loopback address verifies this without a second device.
-        self.assertIn("Đã đổi mật khẩu", self.admin.post("/admin/change-password", {
-            "current_password": "admin123", "new_password": "LiveHttp123!", "confirm_password": "LiveHttp123!"},
-            token=self.admin.token("/admin")))
+    def test_36_packaged_lan_serves_https_and_exports_its_ca(self):
         self.stop()
-        del self.env["QLHS_HOST"]
+        self.env["QLHS_HOST"] = "0.0.0.0"
         cls = self.__class__
         cls.process = subprocess.Popen([str(self.folder / "QuanLyHoSoThanhNien.exe")], cwd=self.root,
                                        env=self.env, stdout=self.log, stderr=self.log,
                                        creationflags=subprocess.CREATE_NO_WINDOW)
         try:
-            ready = False
+            ca = self.storage / "HTTPS" / "ca.pem"
             for _ in range(150):
-                self.assertIsNone(cls.process.poll(), "HTTP server exited")
+                self.assertIsNone(cls.process.poll(), "HTTPS server exited")
                 try:
                     with socket.create_connection(("127.0.0.2", self.port), timeout=2):
-                        ready = True
+                        self.assertTrue(ca.is_file())
                         break
                 except OSError:
                     time.sleep(0.1)
-            self.assertTrue(ready, "HTTP server failed to listen on 0.0.0.0")
-            self.assertFalse((self.folder / "HTTPS").exists())
-            conn = http.client.HTTPConnection("127.0.0.2", self.port, timeout=5)
+            else:
+                self.fail("HTTPS server failed to listen on 0.0.0.0")
+            context = ssl.create_default_context(cafile=str(ca))
+            conn = http.client.HTTPSConnection("127.0.0.1", self.port, timeout=5, context=context)
             try:
                 conn.request("GET", "/login")
                 response = conn.getresponse()
@@ -693,10 +709,17 @@ class LiveFeatures(unittest.TestCase):
                 self.assertIn(b"csrf_token", body)
                 conn.request("GET", "/chung-chi")
                 cert_resp = conn.getresponse()
-                cert_resp.read()
-                self.assertEqual(cert_resp.status, 404)
+                self.assertEqual(cert_resp.status, 200)
+                self.assertEqual(cert_resp.read(), ca.read_bytes())
             finally:
                 conn.close()
+            plain = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+            try:
+                with self.assertRaises((ConnectionError, http.client.RemoteDisconnected)):
+                    plain.request("GET", "/login")
+                    plain.getresponse()
+            finally:
+                plain.close()
         finally:
             self.stop()
             self.env["QLHS_HOST"] = "127.0.0.1"

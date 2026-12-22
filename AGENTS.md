@@ -9,9 +9,9 @@
 Run these from PowerShell at the repository root. Create a virtual environment with `py -3 -m venv .venv`.
 
 - `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` installs app dependencies.
-- `.\.venv\Scripts\python.exe run.py` launches the local app on `http://0.0.0.0:3000` (Waitress) and opens the browser at the detected LAN IP (`http://<LAN-IP>:3000`) by default.
+- `.\.venv\Scripts\python.exe run.py` starts loopback HTTP. Set `QLHS_HOST=0.0.0.0` to test LAN HTTPS on port 3000.
 - `.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v` runs the automated suite.
-- `bash scripts/build_windows.sh` builds the PyInstaller executable under `dist/QuanLyHoSoThanhNien`.
+- `.\scripts\build_installer.ps1` builds the PyInstaller executable and NSIS installer. Use a fresh `-OutputDirectory` for each build.
 - Follow `README.md` to archive the fresh EXE build and verify the Windows offline ZIP with `tests/check_offline_package.py`.
 
 ## Coding Style and Naming
@@ -20,7 +20,7 @@ Use four spaces for Python indentation, `snake_case` for modules and functions, 
 
 ## Testing Guidelines
 
-Use `unittest.TestCase` with `test_*.py` files and `test_*` methods. Generate workbooks and databases in temporary directories and isolate auth DB paths with `set_auth_database_path()`. Cover successful workflows and relevant edge cases. For Windows packaging changes, run `tests/check_offline_package.py` against the built offline ZIP archive.
+Use `unittest.TestCase` with `test_*.py` files and `test_*` methods. Generate workbooks and databases in temporary directories and isolate auth DB paths with `set_auth_database_path()`. For Windows packaging changes, run the packaged EXE suite, check the offline ZIP, and test install, migration, upgrade, and uninstall using synthetic data.
 
 ## Commits and Pull Requests
 

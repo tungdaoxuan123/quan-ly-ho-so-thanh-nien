@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import getpass
+import ipaddress
 import logging
 import os
 from pathlib import Path
@@ -12,7 +13,6 @@ import sys
 import threading
 import webbrowser
 
-from waitress import serve
 from werkzeug.security import check_password_hash
 
 from quan_ly_ho_so import create_app
@@ -26,7 +26,6 @@ from quan_ly_ho_so.auth import (
 from quan_ly_ho_so.config import (
     BASE_DIR,
     DATA_DIR,
-    DEFAULT_OUTPUT_NAME,
     FLASK_DEBUG,
     FLASK_RUN_HOST,
     FLASK_RUN_PORT,
@@ -44,6 +43,7 @@ from quan_ly_ho_so.services.throttle import (
     login_failures,
 )
 from quan_ly_ho_so.state import state
+from quan_ly_ho_so.tls import lan_certificate, lan_ssl_context
 from quan_ly_ho_so.utils.console_log import (
     BOLD,
     BRIGHT_GREEN,
@@ -53,13 +53,8 @@ from quan_ly_ho_so.utils.console_log import (
     setup_logging,
     supports_color,
 )
-from quan_ly_ho_so.utils.process import (
-    acquire_instance_lock,
-    serve_with_graceful_shutdown,
-    write_pid_file,
-)
+from quan_ly_ho_so.utils.process import require_instance_lock, serve_with_graceful_shutdown
 from quan_ly_ho_so.utils.text import fold
-from quan_ly_ho_so.word.export import cleanup_expired_docx
 from quan_ly_ho_so.workbook.cache import (
     database_record_count,
     find_record,
@@ -70,6 +65,9 @@ from quan_ly_ho_so.workbook.cache import (
 )
 from quan_ly_ho_so.workbook.manager import load_saved_workbook, refresh_state, set_workbook
 from quan_ly_ho_so.workbook.writer import save_person
+
+if __name__ == "__main__":
+    require_instance_lock()
 
 app = create_app()
 
@@ -85,6 +83,15 @@ def lan_address():
         return "<địa chỉ IP của máy này>"
     finally:
         probe.close()
+
+
+def is_loopback_host(host):
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def ensure_admin_password():
@@ -116,31 +123,35 @@ def ensure_admin_password():
 
 
 def main():
+    require_instance_lock()
     if not TEMPLATE.is_file():
         raise SystemExit("resources/Mau_Ho_So_Thanh_Nien.docx phải nằm trong thư mục ứng dụng.")
     auth_database_connection().close()
     if "--setup" in sys.argv[1:]:
         ensure_admin_password()
         return
-    if not acquire_instance_lock():
-        raise SystemExit(
-            "Ứng dụng Quản lý hồ sơ thanh niên đang chạy. "
-            "Hãy đóng cửa sổ ứng dụng hiện có trước khi mở lại."
-        )
-    default_host = "127.0.0.1" if online_mode() else FLASK_RUN_HOST
+    online = online_mode()
+    default_host = FLASK_RUN_HOST if getattr(sys, "frozen", False) and not online else "127.0.0.1"
     host = os.environ.get("QLHS_HOST") or default_host
     port = int(os.environ.get("QLHS_PORT") or os.environ.get("FLASK_RUN_PORT") or FLASK_RUN_PORT)
     debug = FLASK_DEBUG
+    shared = not is_loopback_host(host)
+    if online and shared:
+        raise SystemExit("Chế độ online chỉ lắng nghe trên loopback. Tunnel HTTPS phải chạy trên máy này.")
     setup_logging(level=logging.DEBUG if debug and not os.environ.get("QLHS_LOG_LEVEL") else None)
-    write_pid_file(DATA_DIR)
     open_browser = os.environ.get("OPEN_BROWSER", "1").lower() in ("1", "true", "yes")
-    shared = host not in ("127.0.0.1", "localhost", "::1")
-    cleanup_expired_docx(STORAGE_DIR / DEFAULT_OUTPUT_NAME)
+    if shared or online:
+        ensure_admin_password()
     load_saved_workbook()
     address = None
-    if shared and not online_mode():
+    ssl_context = None
+    if shared:
         address = lan_address()
-    mode = "ONLINE" if online_mode() else ("LAN" if shared else "LOCAL")
+        hostname = f"{socket.gethostname().split('.')[0]}.local"
+        ssl_context = lan_ssl_context(*lan_certificate(STORAGE_DIR / "HTTPS", address, hostname))
+        app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_SAMESITE="Lax", LAN_HTTPS=True)
+    scheme = "https" if ssl_context else "http"
+    mode = "ONLINE" if online else ("LAN" if shared else "LOCAL")
     workbook_path = state.get("workbook")
     workbook_name = Path(workbook_path).name if workbook_path else None
     record_count = state.get("record_count") if workbook_name else None
@@ -148,25 +159,23 @@ def main():
         host=host,
         port=port,
         mode=mode,
-        engine="Flask Dev" if debug else "Waitress",
+        engine="Werkzeug TLS" if ssl_context else "Waitress",
         debug=debug,
         lan_ip=address,
         workbook_name=workbook_name,
         record_count=record_count,
+        scheme=scheme,
     )
     logging.info("Thư mục dữ liệu: %s", STORAGE_DIR)
-    if shared and not online_mode():
-        logging.info("Máy khác trong mạng nội bộ cần tài khoản đăng nhập để truy cập.")
+    if ssl_context:
+        logging.info("Tên máy trong mạng nội bộ: https://%s:%d", hostname, port)
+        logging.info("Tải chứng chỉ CA tại /chung-chi trên địa chỉ HTTPS của máy chủ.")
     if open_browser:
-        if shared:
-            browser_host = address if address and not address.startswith("<") else "127.0.0.1"
-        else:
-            browser_host = host
-        threading.Timer(0.7, lambda: webbrowser.open(f"http://{browser_host}:{port}")).start()
-    if debug:
-        app.run(host=host, port=port, debug=True)
-    else:
-        serve_with_graceful_shutdown(app, host=host, port=port)
+        browser_host = "127.0.0.1" if shared else host
+        if ":" in browser_host:
+            browser_host = f"[{browser_host}]"
+        threading.Timer(0.7, lambda: webbrowser.open(f"{scheme}://{browser_host}:{port}")).start()
+    serve_with_graceful_shutdown(app, host, port, DATA_DIR, ssl_context=ssl_context)
 
 
 if __name__ == "__main__":

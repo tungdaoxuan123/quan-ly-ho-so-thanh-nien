@@ -17,7 +17,7 @@ Chạy `bash scripts/run.sh` hoặc chạy lệnh sau:
 .\.venv\Scripts\python.exe run.py
 ```
 
-Máy chủ mặc định lắng nghe trên `0.0.0.0:3000` và tự mở trình duyệt tại địa chỉ IP mạng nội bộ `http://<IP-máy>:3000`.
+Chạy từ mã nguồn mở `http://127.0.0.1:3000`. Để thử HTTPS trong LAN, đặt `$env:QLHS_HOST = '0.0.0.0'` trước khi chạy. Bản cài mặc định dùng HTTPS trong LAN và yêu cầu đặt mật khẩu quản trị mới trong cửa sổ ứng dụng ở lần chạy đầu.
 
 ## Tài khoản, phân quyền và dùng chung trong mạng nội bộ (LAN)
 
@@ -35,17 +35,17 @@ Mọi thao tác ghi (sửa, thêm, xóa/khôi phục, sửa hàng loạt, nhập
 
 Khách (không cần tài khoản) vào `/tra-cuu`, nhập số CCCD: nếu chưa có thì điền biểu mẫu tạo hồ sơ mới; nếu đã có thì xem thông tin và có thể gửi yêu cầu cập nhật các trường thông tin chung (các trường định danh được khóa). Yêu cầu chỉnh sửa của khách nằm tại mục **Duyệt yêu cầu** (`/admin/approvals`) để quản trị viên hoặc tài khoản có quyền *Sửa* xem so sánh thay đổi (Diff View) và phê duyệt hoặc từ chối.
 
-Ứng dụng mặc định lắng nghe trên `0.0.0.0:3000` (HTTP) để các máy trong cùng mạng truy cập. Mở `QuanLyHoSoThanhNien.exe` hoặc chạy `run.py` / `bash scripts/run.sh`, rồi nhập địa chỉ dạng `http://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks* → *Allow access*.
+Mở ứng dụng, rồi nhập địa chỉ dạng `https://192.168.x.x:3000` hiện trong cửa sổ ứng dụng trên máy còn lại. Nếu Windows hỏi quyền qua tường lửa, chọn *Private networks*. Để thiết bị tin cậy chứng chỉ LAN, tải chứng chỉ CA tại đường dẫn `/chung-chi` trên máy chủ của bạn và cài bằng chức năng quản lý chứng chỉ của thiết bị.
 
 Ở chế độ LAN, ứng dụng chỉ nhận kết nối từ địa chỉ mạng nội bộ/riêng (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`), không nhận từ Internet.
 
-### Máy Windows không có mạng (một nút bấm)
+### Cài đặt trên Windows
 
-Chép `QuanLyHoSo-Windows-Offline.zip` sang máy Windows 10/11. Gói này có sẵn ứng dụng, thư viện và các mẫu. Máy nhận có thể chạy trực tiếp từ thư mục giải nén.
+Chép `QuanLyHoSoThanhNien-Setup-<version>.exe` sang máy Windows. Bộ cài chứa ứng dụng, thư viện và các mẫu.
 
-1. Bấm chuột phải tệp ZIP → *Extract All*. Chép file Excel tổng vào máy.
-2. Mở thư mục `QuanLyHoSoThanhNien` đã giải nén và nhấp đúp `QuanLyHoSoThanhNien.exe`. Lần đầu chạy ứng dụng tự tạo `data/users.db` với tài khoản `admin` (`admin123`) và yêu cầu đổi mật khẩu khi đăng nhập lần đầu.
-3. Để mở từ điện thoại trong cùng mạng Wi-Fi, dùng địa chỉ IP mà cửa sổ ứng dụng hiển thị, ví dụ `http://192.168.x.x:3000`. Nếu cần mở cổng trên mạng *Public*, chạy `bash scripts/open_firewall.sh` với quyền quản trị.
+1. Nếu đang dùng bản portable, lưu công việc và đóng bản cũ. Giữ lại thư mục portable.
+2. Mở bộ cài. Nếu cần lấy dữ liệu của bản portable, chọn thư mục gốc của bản đó ở bước chuyển dữ liệu.
+3. Mở **Quản lý hồ sơ thanh niên** từ Start Menu hoặc Desktop bằng tài khoản Windows sử dụng ứng dụng. Với bản cài mới, đặt mật khẩu quản trị khi ứng dụng yêu cầu. Sau khi chuyển dữ liệu, kiểm tra Excel đang chọn và đăng nhập bằng tài khoản cũ.
 
 **Giữ địa chỉ IP cố định** để không phải báo địa chỉ mới cho mọi người: vào trang quản trị router (thường `http://192.168.1.1`) → *DHCP Reservation / Static Lease / IP tĩnh* → gán cố định một IP cho máy Windows.
 
@@ -63,7 +63,7 @@ Nếu cần mở từ ngoài mạng nội bộ, có thể dùng `cloudflared` (c
 
 Chế độ online (`QLHS_ONLINE=1`) tắt giới hạn mạng nội bộ nên bảo vệ bằng: bắt buộc đăng nhập, khóa 15 phút sau 5 lần sai mật khẩu, giới hạn 30 lượt tra cứu CCCD/10 phút và 5 hồ sơ khách tạo/giờ cho mỗi địa chỉ, cookie phiên chỉ gửi qua https.
 
-Lưu ý: mọi người dùng chung một tệp Excel và một cơ sở dữ liệu trên máy chạy ứng dụng; chưa có cơ chế khóa khi nhiều người lưu cùng lúc. Các nút "Mở bằng Excel" / "Đổi tệp Excel" tác động lên máy chạy ứng dụng.
+Mọi người dùng chung một tệp Excel và một cơ sở dữ liệu trên máy chạy ứng dụng. Nếu hồ sơ đã đổi trong lúc đang sửa, mở lại hồ sơ trước khi lưu. Các nút "Mở bằng Excel" và "Đổi tệp Excel" tác động lên máy chạy ứng dụng.
 
 Chỉ Quản trị viên được chọn hoặc tải lên tệp Excel để đổi nguồn dữ liệu chung.
 
@@ -81,8 +81,9 @@ Cài [NSIS 3.x](https://nsis.sourceforge.io/) (hoặc `winget install NSIS.NSIS`
 
 Script sẽ tự động dựng `dist\QuanLyHoSoThanhNien\QuanLyHoSoThanhNien.exe` bằng PyInstaller và biên dịch bộ cài `dist\QuanLyHoSoThanhNien-Setup-<version>.exe` từ `packaging\installer.nsi`.
 
-- **Cài đặt mới:** cài vào `C:\Program Files\QuanLyHoSoThanhNien`, tạo thư mục dữ liệu bền vững `%PROGRAMDATA%\QuanLyHoSoThanhNien` (cấp quyền ghi cho người dùng Windows), mở cổng TCP `3000` trên Windows Firewall và tạo lối tắt Start Menu/Desktop.
-- **Nâng cấp phiên bản mới:** bộ cài tự phát hiện phiên bản cũ và tiến trình `QuanLyHoSoThanhNien.exe` đang chạy, dừng ứng dụng an toàn, ghi đè tệp chương trình mới và khởi chạy lại ứng dụng mà **không làm mất dữ liệu** trong `%PROGRAMDATA%\QuanLyHoSoThanhNien`. Hỗ trợ cài đặt/nâng cấp tự động không cần tương tác bằng cờ `/S`.
+- **Cài đặt mới.** Bộ cài tạo lối tắt, đặt chương trình trong `Program Files` và lưu dữ liệu trong `%PROGRAMDATA%\QuanLyHoSoThanhNien`. Quy tắc tường lửa cho phép ứng dụng phục vụ mạng con cục bộ trên hồ sơ mạng Private hoặc Domain.
+- **Chuyển bản portable.** Bản gốc được giữ lại. Bộ cài kiểm tra dữ liệu đích và dừng nếu ở đó đã có dữ liệu. Khi cài im lặng từ môi trường có quyền quản trị, dùng `Setup.exe /S /LEGACY="C:\duong-dan\ban-portable"` để chỉ định nguồn.
+- **Nâng cấp bản đã cài.** Bộ cài sao lưu dữ liệu vào thư mục `backups` trong `ProgramData` rồi cập nhật chương trình. Nếu mở một bản cũ mà bộ cài chưa thể dừng an toàn, đóng ứng dụng trước khi thử lại. Sau khi cài, mở phiên bản mới từ lối tắt. Gỡ cài đặt giữ lại dữ liệu và bản sao lưu.
 
 ### 2. Chỉ dựng thư mục EXE / gói ZIP offline
 
@@ -99,7 +100,7 @@ Chạy `.\scripts\build_installer.ps1 -SkipNsis` hoặc `bash scripts/build_wind
 2. Dùng ô tìm kiếm để tra cứu theo họ tên, STT, CCCD hoặc nội dung hồ sơ. Mở `Bộ lọc nâng cao` khi cần lọc theo năm sinh, nghề nghiệp, học vấn, dân tộc, tôn giáo hoặc địa chỉ.
 3. Chọn `Sửa` để cập nhật hồ sơ, hoặc `Thêm hồ sơ` để tạo người mới. Hồ sơ mới được cấp STT kế tiếp.
 4. Lưu và đóng Excel trước khi bấm `Lưu vào Excel` trong ứng dụng. Khi cần sao lưu, quản trị viên bấm **Sao lưu Excel** trên trang danh sách. Ứng dụng tạo tệp `.backup-YYYYMMDD-HHMMSS.xlsx` cạnh file đang dùng trên máy chủ. Mỗi lần bấm lưu một bản của dữ liệu tại thời điểm đó, còn các thao tác cập nhật hồ sơ không tự tạo bản sao.
-5. Chọn `Tạo Word`. Tệp được tải về trình duyệt và lưu tạm tại thư mục `Hồ sơ thanh niên đã tạo` cạnh tệp Excel, với tên `STT - Họ tên.docx`. Các tệp `.docx` cũ quá 1 ngày trong thư mục này sẽ được tự động xóa.
+5. Chọn `Tạo Word`. Tệp được tải về trình duyệt và lưu tại thư mục `Hồ sơ thanh niên đã tạo` cạnh tệp Excel, với tên `STT - Họ tên.docx`.
 
 Nếu một người khác đã lưu thay đổi trong Excel, bấm `Làm mới`. Ứng dụng cũng tự phát hiện tệp đã thay đổi và đồng bộ lại SQLite. Khi tệp thay đổi trong lúc đang sửa hồ sơ, ứng dụng sẽ yêu cầu mở lại hồ sơ để tránh ghi đè dữ liệu mới.
 

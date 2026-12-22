@@ -14,11 +14,10 @@ import quan_ly_ho_so.app as app_module
 from quan_ly_ho_so import config as config_module
 from quan_ly_ho_so import state as state_module
 from quan_ly_ho_so.auth import config as auth_config
-from quan_ly_ho_so.config import DEFAULT_OUTPUT_NAME, DOCX_CACHE_MAX_AGE_SECONDS
+from quan_ly_ho_so.config import DEFAULT_OUTPUT_NAME
 from quan_ly_ho_so.services.audit import _audit_database_path
 from quan_ly_ho_so.utils import process as process_module
 from quan_ly_ho_so.version import APP_NAME
-from quan_ly_ho_so.word.export import cleanup_expired_docx
 from tests.test_quan_ly_ho_so import create_test_workbook
 
 
@@ -141,38 +140,15 @@ class DocxCacheCleanupTests(unittest.TestCase):
         )
         self.temp_dir.cleanup()
 
-    def test_cleanup_removes_only_docx_older_than_one_day(self):
+    def test_selecting_workbook_and_exporting_keep_preexisting_word_documents(self):
         output_dir = self.root / DEFAULT_OUTPUT_NAME
         output_dir.mkdir(parents=True, exist_ok=True)
-        now = 2_000_000_000.0
-
-        stale_docx = output_dir / "1 - Old.docx"
-        fresh_docx = output_dir / "2 - Fresh.docx"
-        stale_xlsx = output_dir / "Old Export.xlsx"
-
-        for file_path in (stale_docx, fresh_docx, stale_xlsx):
-            file_path.write_bytes(b"placeholder")
-
-        old_mtime = now - DOCX_CACHE_MAX_AGE_SECONDS - 60
-        fresh_mtime = now - DOCX_CACHE_MAX_AGE_SECONDS + 3600
-        os.utime(stale_docx, (old_mtime, old_mtime))
-        os.utime(fresh_docx, (fresh_mtime, fresh_mtime))
-        os.utime(stale_xlsx, (old_mtime, old_mtime))
-
-        removed = cleanup_expired_docx(output_dir, now=now)
-
-        self.assertEqual(removed, 1)
-        self.assertFalse(stale_docx.exists())
-        self.assertTrue(fresh_docx.exists())
-        self.assertTrue(stale_xlsx.exists())
-
-    def test_generate_route_cleans_expired_docx(self):
-        output_dir = self.root / DEFAULT_OUTPUT_NAME
-        output_dir.mkdir(parents=True, exist_ok=True)
-        stale_docx = output_dir / "expired.docx"
-        stale_docx.write_bytes(b"stale")
-        old_mtime = time.time() - DOCX_CACHE_MAX_AGE_SECONDS - 120
-        os.utime(stale_docx, (old_mtime, old_mtime))
+        saved_docx = output_dir / "old-export.docx"
+        saved_docx.write_bytes(b"previous export")
+        old_mtime = time.time() - 2 * 24 * 60 * 60
+        os.utime(saved_docx, (old_mtime, old_mtime))
+        app_module.set_workbook(self.workbook_path, persist=False)
+        self.assertEqual(saved_docx.read_bytes(), b"previous export")
 
         client = app_module.app.test_client()
         with client.session_transaction() as session:
@@ -189,9 +165,8 @@ class DocxCacheCleanupTests(unittest.TestCase):
 
         response = client.post("/generate/1", data={"csrf_token": csrf}, follow_redirects=False)
         self.assertEqual(response.status_code, 302)
-        self.assertFalse(stale_docx.exists())
-        remaining_docx = list(output_dir.glob("*.docx"))
-        self.assertEqual(len(remaining_docx), 1)
+        self.assertEqual(saved_docx.read_bytes(), b"previous export")
+        self.assertEqual(len(list(output_dir.glob("*.docx"))), 2)
 
 
 if __name__ == "__main__":

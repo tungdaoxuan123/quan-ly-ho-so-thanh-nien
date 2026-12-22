@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from flask import Flask, abort, g, jsonify, redirect, request, send_from_directory, url_for
+from flask import Flask, abort, g, jsonify, redirect, request, send_file, send_from_directory, url_for
 
 from quan_ly_ho_so.auth import (
     PERMANENT_SESSION_LIFETIME_DAYS,
@@ -18,6 +18,7 @@ from quan_ly_ho_so.auth import (
 )
 from quan_ly_ho_so.auth.decorators import _is_api_request
 from quan_ly_ho_so.blueprints import register_blueprints
+from quan_ly_ho_so.config import STORAGE_DIR
 from quan_ly_ho_so.services.security import is_local_network, online_mode
 from quan_ly_ho_so.utils.console_log import setup_logging
 
@@ -83,6 +84,7 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
             "auth.logout",
             "static",
             "favicon",
+            "https_ca_certificate",
             "guest.guest_lookup",
             "guest.guest_lookup_post",
             "guest.guest_start_create",
@@ -163,6 +165,15 @@ def create_app(test_config: Optional[Mapping[str, Any]] = None) -> Flask:
             Path(app.static_folder) / "img",
             "favicon.ico",
             mimetype="image/x-icon",
+        )
+
+    @app.get("/chung-chi")
+    def https_ca_certificate():
+        ca_path = STORAGE_DIR / "HTTPS" / "ca.pem"
+        if not app.config.get("LAN_HTTPS") or not ca_path.is_file():
+            abort(404)
+        return send_file(
+            ca_path, mimetype="application/x-x509-ca-cert", as_attachment=True, download_name="QuanLyHoSo-CA.crt",
         )
 
     @app.errorhandler(413)

@@ -10,6 +10,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 
 import quan_ly_ho_so.app as app
+from quan_ly_ho_so.config import DEFAULT_OUTPUT_NAME
 from quan_ly_ho_so.services.audit import get_audit_logs
 from quan_ly_ho_so.auth import set_auth_database_path
 from quan_ly_ho_so.word.export import build_document, combine_booklet, generate_document
@@ -654,7 +655,7 @@ class QuanLyHoSoTests(unittest.TestCase):
             csrf = re.search(r'name="csrf_token" value="([^"]+)"', form_text).group(1)
             response = client.post("/generate/1", data={"csrf_token": csrf}, follow_redirects=False)
             self.assertEqual(response.status_code, 302)
-        output_dir = self.workbook_path.parent / app.DEFAULT_OUTPUT_NAME
+        output_dir = self.workbook_path.parent / DEFAULT_OUTPUT_NAME
         first = generate_document(self.workbook_path, app.state["sheet"], 3, TEMPLATE, output_dir)
         second = generate_document(self.workbook_path, app.state["sheet"], 3, TEMPLATE, output_dir)
         self.assertTrue(first.is_file())

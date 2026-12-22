@@ -334,6 +334,7 @@ def print_startup_banner(
     lan_ip: Optional[str] = None,
     workbook_name: Optional[str] = None,
     record_count: Optional[int] = None,
+    scheme: str = "http",
     stream: Optional[TextIO] = None,
     use_color: Optional[bool] = None,
     use_unicode: Optional[bool] = None,
@@ -365,14 +366,16 @@ def print_startup_banner(
 
     rows: list[str] = []
     local_host = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
-    local_url = f"http://{local_host}:{port}"
+    if ":" in local_host:
+        local_host = f"[{local_host}]"
+    local_url = f"{scheme}://{local_host}:{port}"
     rows.append(
         f"{_style('Local   :', DIM, WHITE, use_color=color)} "
         f"{_style(local_url, BRIGHT_CYAN, UNDERLINE, use_color=color)}"
     )
 
     if lan_ip and not lan_ip.startswith("<"):
-        ip_url = f"http://{lan_ip}:{port}"
+        ip_url = f"{scheme}://{lan_ip}:{port}"
         rows.append(
             f"{_style('LAN     :', DIM, WHITE, use_color=color)} "
             f"{_style(ip_url, BRIGHT_CYAN, UNDERLINE, use_color=color)}"
