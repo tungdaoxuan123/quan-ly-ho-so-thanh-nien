@@ -27,10 +27,10 @@ SetCompressor /SOLID lzma
 !endif
 !ifdef QLHS_TEST_ROOT
   !define PRODUCT_HIVE HKCU
-  !define UNINST_KEY "Software\${APP_NAME}\InstallerTest"
+  !define UNINST_KEY "Software\${APP_NAME}\InstallerTest-${QLHS_TEST_ID}"
   !define INSTALL_ROOT "${QLHS_TEST_ROOT}\program"
   !define DATA_ROOT "${QLHS_TEST_ROOT}\storage"
-  !define MUTEX_NAME "${APP_NAME}_SetupTest"
+  !define MUTEX_NAME "${APP_NAME}_SetupTest-${QLHS_TEST_ID}"
   RequestExecutionLevel user
 !else
   !define PRODUCT_HIVE HKLM
@@ -69,12 +69,14 @@ Var OldUninstaller
 Var LegacyDisabled
 Var MigrationDone
 Var ActivationError
+Var FailureStage
 Var NewUninstaller
 Var RegistryStarted
 Var RetiredProgram
 Var NewProgram
 
 !macro InitProduct
+  StrCpy $FailureStage 10
   ${If} ${RunningX64}
     SetRegView 64
   ${EndIf}
@@ -91,7 +93,7 @@ Var NewProgram
   ${OrIf} $1 == 183
     IfSilent +2
       MessageBox MB_OK|MB_ICONSTOP "Một bộ cài hoặc gỡ cài đặt khác đang chạy."
-    SetErrorLevel 1
+    SetErrorLevel $FailureStage
     Abort
   ${EndIf}
 !macroend
@@ -106,7 +108,7 @@ Var NewProgram
 !endif
     IfSilent +2
       MessageBox MB_OK|MB_ICONSTOP "${MESSAGE}"
-    SetErrorLevel 1
+    SetErrorLevel $FailureStage
     Abort
   ${EndIf}
 !macroend
@@ -215,6 +217,7 @@ FunctionEnd
 !macroend
 
 Section "Cài đặt"
+  StrCpy $FailureStage 20
   InitPluginsDir
   SetOutPath "$PLUGINSDIR\helper"
   File /r "${DEPLOY_HELPER_DIR}\*.*"
@@ -238,11 +241,13 @@ Section "Cài đặt"
     Pop $0
     !insertmacro RequireSuccess $0 "Hãy đóng bản portable trước khi chuyển dữ liệu."
   ${EndIf}
+  StrCpy $FailureStage 30
   !insertmacro LockApplicationStarts
 
 !ifdef QLHS_TEST_ROOT
   CreateDirectory "$DataRoot"
 !else
+  StrCpy $FailureStage 40
   ${If} $AppUserSid == ""
     nsExec::ExecToLog '"$PLUGINSDIR\helper\deploy-program.exe" grant-storage "$DataRoot"'
   ${Else}
@@ -253,6 +258,7 @@ Section "Cài đặt"
 !endif
 
   ; Verify that the new program and uninstaller fit on disk before changing the data layout.
+  StrCpy $FailureStage 50
   nsExec::ExecToLog '"$PLUGINSDIR\helper\deploy-program.exe" publish "$PLUGINSDIR\payload" "$INSTDIR" "${APP_VERSION}" "$PLUGINSDIR\program.txt"'
   Pop $0
   !insertmacro RequireSuccess $0 "Không ghi được phiên bản mới. Bản hiện tại được giữ nguyên."
@@ -293,6 +299,7 @@ Section "Cài đặt"
     ${EndIf}
     StrCpy $LegacyDisabled 1
   ${EndIf}
+  StrCpy $FailureStage 60
   ${If} $LegacySource != ""
     nsExec::ExecToLog '"$PLUGINSDIR\payload\${APP_EXE}" --migrate-legacy "$LegacySource" --data-root "$DataRoot"'
     Pop $0
@@ -310,6 +317,7 @@ Section "Cài đặt"
     ${EndIf}
   ${EndIf}
   ; Register the new program after the required data operation has succeeded.
+  StrCpy $FailureStage 70
   ClearErrors
   StrCpy $RegistryStarted 1
   WriteRegStr ${PRODUCT_HIVE} "${UNINST_KEY}" "DisplayName" "${APP_DISPLAY_NAME}"
@@ -396,6 +404,7 @@ Function un.onInit
 FunctionEnd
 
 Section "Uninstall"
+  StrCpy $FailureStage 20
   InitPluginsDir
   SetOutPath "$PLUGINSDIR\helper"
   File /r "${DEPLOY_HELPER_DIR}\*.*"

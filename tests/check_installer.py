@@ -21,7 +21,7 @@ import winreg
 from pathlib import Path
 
 
-REGISTRY_KEY = r"Software\QuanLyHoSoThanhNien\InstallerTest"
+REGISTRY_KEY = None
 APP = "QuanLyHoSoThanhNien.exe"
 UNINSTALL = "Uninstall-QuanLyHoSoThanhNien.exe"
 PASSWORD = "Synthetic-install-test-123!"
@@ -79,15 +79,22 @@ def mock_registered_flat_install(root):
     location.mkdir(exist_ok=True)
     (location / APP).write_bytes(b"old program, fixture only")
     (location / "Uninstall.exe").write_bytes(b"old uninstaller, fixture only")
-    with winreg.CreateKeyEx(
-        winreg.HKEY_CURRENT_USER, REGISTRY_KEY, 0, winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY
-    ) as key:
-        for name, value in {
-            "InstallLocation": str(location),
-            "DisplayVersion": "1.0.0",
-            "UninstallString": f'"{location / "Uninstall.exe"}"',
-        }.items():
-            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+    # Use a native process so Microsoft Store Python cannot virtualize these writes.
+    env = os.environ | {
+        "QLHS_TEST_REGISTRY": f"HKCU:\\{REGISTRY_KEY}",
+        "QLHS_TEST_INSTALL": str(location),
+        "QLHS_TEST_UNINSTALL": f'"{location / "Uninstall.exe"}"',
+    }
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    subprocess.run(
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command",
+         "$ErrorActionPreference='Stop'; "
+         "New-Item -Path $env:QLHS_TEST_REGISTRY -Force | Out-Null; "
+         "Set-ItemProperty -Path $env:QLHS_TEST_REGISTRY -Name InstallLocation -Value $env:QLHS_TEST_INSTALL; "
+         "Set-ItemProperty -Path $env:QLHS_TEST_REGISTRY -Name DisplayVersion -Value '1.0.0'; "
+         "Set-ItemProperty -Path $env:QLHS_TEST_REGISTRY -Name UninstallString -Value $env:QLHS_TEST_UNINSTALL"],
+        check=True, env=env, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
 
 
 def workbook_fixture(root):
@@ -176,16 +183,19 @@ def running_application(program, storage, root):
 
 
 def main():
+    global REGISTRY_KEY
     parser = argparse.ArgumentParser()
     parser.add_argument("installer", type=Path)
     parser.add_argument("test_root", type=Path)
     inputs = parser.parse_args()
     installer = inputs.installer.resolve(strict=True)
     root = inputs.test_root.resolve()
+    REGISTRY_KEY = rf"Software\QuanLyHoSoThanhNien\InstallerTest-{root.name}"
     temporary = Path(tempfile.gettempdir()).resolve()
     if (
         not re.fullmatch(r"QuanLyHoSoThanhNien-Setup-\d+(?:\.\d+){2,3}-test\.exe", installer.name)
         or temporary not in root.parents
+        or not re.fullmatch(r"[a-zA-Z0-9-]+", root.name)
         or (root.exists() and any(root.iterdir()))
         or registry() is not None
     ):

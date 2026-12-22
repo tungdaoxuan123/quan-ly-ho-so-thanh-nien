@@ -72,9 +72,10 @@ try {
         if ($SkipNsis) { throw "-TestRoot applies only to a test installer." }
         if (-not [IO.Path]::IsPathRooted($TestRoot)) { $TestRoot = Join-Path $RepoRoot $TestRoot }
         $TestRoot = [IO.Path]::GetFullPath($TestRoot)
+        $TestId = Split-Path -Leaf $TestRoot
         $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd("\") + "\"
         if (-not $TestRoot.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
-            $TestRoot -match '[\x00-\x1f"$]') {
+            $TestRoot -match '[\x00-\x1f"$]' -or $TestId -notmatch '^[a-zA-Z0-9-]+$') {
             throw "-TestRoot must be a dedicated directory below the system temporary directory."
         }
     }
@@ -125,7 +126,7 @@ try {
                 "/INPUTCHARSET", "UTF8", "/DAPP_VERSION=$AppVersion",
                 "/DDIST_DIR=$StagedApp", "/DDEPLOY_HELPER_DIR=$HelperDirectory", "/DOUT_FILE=$StagedSetup"
             )
-            if ($TestRoot) { $defines += "/DQLHS_TEST_ROOT=$TestRoot" }
+            if ($TestRoot) { $defines += @("/DQLHS_TEST_ROOT=$TestRoot", "/DQLHS_TEST_ID=$TestId") }
             Invoke-BuildTool $MakeNsisPath ($defines + @((Join-Path $RepoRoot "packaging\installer.nsi")))
         }
         New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
