@@ -264,9 +264,13 @@ def restore_flat_entrypoints(install_root: Path) -> None:
 def powershell(script: str, **values: str) -> None:
     engine = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
     encoding = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); "
+    environment = {key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}
+    # Use the system modules for this Windows PowerShell process, regardless of the calling shell.
+    environment["PSModulePath"] = str(engine.parent / "Modules")
+    environment.update(values)
     result = subprocess.run(
         [str(engine), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", encoding + script],
-        env={**os.environ, **values},
+        env=environment,
         capture_output=True,
         encoding="utf-8",
         errors="replace",
