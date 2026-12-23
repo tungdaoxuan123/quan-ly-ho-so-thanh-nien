@@ -57,7 +57,7 @@ jobs:
             Write-Host "::error title=Production installer verification::$($_.Exception.Message)"
             if ($_.Exception.Message -match 'exited with code 40\.') {
               $helper = @(Get-ChildItem -LiteralPath build -Filter deploy-program.exe -Recurse -File |
-                Where-Object { $_.Directory.Name -eq 'deploy-program' })
+                Where-Object { $_.Directory.Name -eq 'deploy-program' -and $_.Directory.Parent.Name -eq 'helper' })
               if ($helper.Count -eq 1) {
                 $data = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'QuanLyHoSoThanhNien'
                 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
