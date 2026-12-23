@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/build_installer.ps1 -PythonPath (Get-Command python.exe).Source `
-            -MakeNsisPath $env:MAKENSIS_PATH -OutputDirectory dist/production-ci
+            -MakeNsisPath $env:MAKENSIS_PATH -OutputDirectory dist/production-ci -KeepBuildFiles
 
       - name: Test production install, upgrade, and uninstall
         shell: pwsh
@@ -55,6 +55,17 @@ jobs:
             ./tests/check_production_installer.ps1 -InstallerPath $setups[0].FullName
           } catch {
             Write-Host "::error title=Production installer verification::$($_.Exception.Message)"
+            if ($_.Exception.Message -match 'exited with code 40\.') {
+              $helper = @(Get-ChildItem -LiteralPath build -Filter deploy-program.exe -Recurse -File |
+                Where-Object { $_.Directory.Name -eq 'deploy-program' })
+              if ($helper.Count -eq 1) {
+                $data = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'QuanLyHoSoThanhNien'
+                $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+                $detail = (& $helper[0].FullName grant-storage $data $sid 2>&1 | Out-String).Trim()
+                $detail = $detail -replace '%','%25' -replace '\r','%0D' -replace '\n','%0A'
+                Write-Host "::error title=Direct ACL helper result::Exit ${LASTEXITCODE}: $detail"
+              }
+            }
             throw
           }
 
